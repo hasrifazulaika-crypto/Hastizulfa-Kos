@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kos Hasti Zulfa - Sistem Manajemen & Portal Akun Kos</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pastel: {
+                            bg: '#F2F8FD',
+                            card: '#FFFFFF',
+                            soft: '#E1F0FC',
+                            mid: '#BAE0FD',
+                            bright: '#7CC2FA',
+                            accent: '#3898EC',
+                            deep: '#0284C7',
+                            navy: '#0F2942',
+                            border: '#D6E9FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar Pastel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F2F8FD;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #BAE0FD;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7CC2FA;
+        }
+        /* Print Receipt Styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal-content, #receipt-modal-content * {
+                visibility: visible;
+            }
+            #receipt-modal-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-pastel-bg text-pastel-navy font-sans antialiased selection:bg-pastel-mid selection:text-pastel-navy">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main App Wrapper -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Mobile Header (Pastel Sky Blue) -->
+        <header class="md:hidden bg-pastel-soft border-b border-pastel-border text-pastel-navy px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pastel-bright to-pastel-accent flex items-center justify-center text-white font-extrabold text-base shadow-sm">
+                    HZ
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight text-pastel-navy">Kos Hasti Zulfa</h1>
+                    <p id="mobile-role-badge" class="text-[11px] text-pastel-deep font-semibold">Akun Pengelola</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-white border border-pastel-border hover:bg-pastel-mid/40 text-pastel-navy focus:outline-none">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-30 hidden md:hidden transition-opacity"></div>
+
+        <!-- Sidebar Navigation (Pastel Sky Blue Theme) -->
+        <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-72 bg-pastel-soft border-r border-pastel-border text-pastel-navy flex flex-col justify-between transition-transform duration-300 -translate-x-full md:translate-x-0 shadow-sm">
+            <div class="flex flex-col h-full overflow-hidden">
+                <!-- Brand Logo -->
+                <div class="p-6 border-b border-pastel-border flex items-center justify-between bg-white/60">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pastel-bright to-pastel-accent flex items-center justify-center text-white font-extrabold text-xl shadow-md shadow-pastel-accent/20">
+                            HZ
+                        </div>
+                        <div>
+                            <h1 id="brand-kos-name" class="font-extrabold text-pastel-navy text-lg tracking-tight">Kos Hasti Zulfa</h1>
+                            <span class="inline-flex items-center gap-1.5 text-xs text-pastel-deep font-semibold">
+                                <span class="w-2 h-2 rounded-full bg-pastel-accent animate-pulse"></span> Hunian Nyaman
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="md:hidden text-pastel-navy/60 hover:text-pastel-navy">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Role Switcher Card -->
+                <div class="p-3.5 mx-4 mt-4 rounded-2xl bg-white border border-pastel-border shadow-xs">
+                    <label class="block text-[10px] uppercase tracking-wider text-pastel-deep font-bold mb-2">Ganti Mode Akun</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-pastel-bg p-1 rounded-xl border border-pastel-border">
+                        <button id="btn-role-admin" onclick="switchRole('admin')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-pastel-accent text-white shadow-xs">
+                            <i class="fas fa-user-shield mr-1"></i> Pengelola
+                        </button>
+                        <button id="btn-role-tenant" onclick="switchRole('tenant')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-pastel-navy/70 hover:text-pastel-navy">
+                            <i class="fas fa-user mr-1"></i> Penghuni
+                        </button>
+                    </div>
+                    <!-- Tenant Selector (Visible only in Tenant Mode) -->
+                    <div id="tenant-selector-box" class="mt-3 hidden">
+                        <label class="block text-[11px] font-semibold text-pastel-navy/70 mb-1">Pilih Akun Penghuni:</label>
+                        <select id="active-tenant-select" onchange="changeActiveTenant(this.value)" class="w-full bg-pastel-bg border border-pastel-border text-pastel-navy font-medium text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-pastel-accent">
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav id="nav-menu" class="px-4 py-4 space-y-1.5 overflow-y-auto flex-1">
+                    <!-- Populated via JS based on role -->
+                </nav>
+
+                <!-- User Profile Footer -->
+                <div class="p-4 border-t border-pastel-border bg-white/70">
+                    <div class="flex items-center gap-3">
+                        <img id="sidebar-avatar" src="https://ui-avatars.com/api/?name=Hasti+Zulfa&background=3898EC&color=fff&bold=true" alt="Avatar" class="w-10 h-10 rounded-full border-2 border-pastel-bright object-cover">
+                        <div class="flex-1 min-w-0">
+                            <p id="sidebar-user-name" class="text-sm font-bold text-pastel-navy truncate">Hasti Zulfa</p>
+                            <p id="sidebar-user-role" class="text-xs text-pastel-deep font-medium truncate">Pemilik & Pengelola</p>
+                        </div>
+                        <button onclick="resetDemoData()" title="Reset Data Demo ke Awal" class="p-2 text-pastel-navy/60 hover:text-pastel-deep transition-colors rounded-xl hover:bg-pastel-mid/40">
+                            <i class="fas fa-rotate-right text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 flex flex-col">
+            <!-- Top Desktop Bar -->
+            <header class="hidden md:flex bg-white/80 backdrop-blur-md border-b border-pastel-border px-8 py-4 items-center justify-between sticky top-0 z-20">
+                <div>
+                    <h2 id="page-title" class="text-xl font-extrabold text-pastel-navy">Dashboard Ringkasan</h2>
+                    <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Selamat datang kembali, Ibu Hasti Zulfa! Pantau operasional kos hari ini.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="px-4 py-2 rounded-2xl bg-pastel-soft/70 border border-pastel-border text-right">
+                        <p id="current-date-display" class="text-xs font-bold text-pastel-navy"></p>
+                        <p class="text-[11px] text-pastel-deep font-semibold"><i class="fas fa-circle text-[7px] mr-1 text-emerald-500"></i> Sistem Online & Tersimpan</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic View Container -->
+            <div id="app-content" class="p-4 sm:p-6 md:p-8 flex-1 max-w-7xl w-full mx-auto">
+                <!-- Views injected dynamically here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Modal: Tambah/Edit Kamar -->
+    <div id="modal-room" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pastel-border">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 id="modal-room-title" class="text-lg font-extrabold text-pastel-navy">Tambah Kamar Baru</h3>
+                <button onclick="closeModal('modal-room')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-room" onsubmit="saveRoom(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="room-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Nomor Kamar *</label>
+                        <input type="text" id="room-number" required placeholder="Contoh: A-01" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Lantai *</label>
+                        <select id="room-floor" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <option value="Lantai 1">Lantai 1</option>
+                            <option value="Lantai 2">Lantai 2</option>
+                            <option value="Lantai 3">Lantai 3</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Tipe Kamar *</label>
+                        <select id="room-type" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <option value="VIP AC + KM Dalam">VIP AC + KM Dalam</option>
+                            <option value="Deluxe AC">Deluxe AC</option>
+                            <option value="Reguler Kipas">Reguler Kipas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Harga Sewa / Bulan (Rp) *</label>
+                        <input type="number" id="room-price" required min="100000" step="50000" placeholder="1500000" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Status Kamar *</label>
+                    <select id="room-status" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <option value="Tersedia">Tersedia (Kosong)</option>
+                        <option value="Terisi">Terisi</option>
+                        <option value="Maintenance">Maintenance / Perawatan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Fasilitas (Pisahkan dengan koma)</label>
+                    <input type="text" id="room-facilities" placeholder="AC, KM Dalam, Kasur Springbed, Lemari, WiFi" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-room')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm">Simpan Kamar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Check-In Penghuni Baru -->
+    <div id="modal-tenant" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-pastel-border max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 class="text-lg font-extrabold text-pastel-navy">Check-In Penghuni Baru</h3>
+                <button onclick="closeModal('modal-tenant')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-tenant" onsubmit="saveTenant(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Nama Lengkap (Sesuai KTP) *</label>
+                    <input type="text" id="tenant-name" required placeholder="Contoh: Rina Marlina" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">No. WhatsApp *</label>
+                        <input type="tel" id="tenant-phone" required placeholder="081234567890" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">NIK / No. KTP *</label>
+                        <input type="text" id="tenant-nik" required maxlength="16" placeholder="1471012345670001" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Pilih Kamar Tersedia *</label>
+                        <select id="tenant-room" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Tanggal Masuk *</label>
+                        <input type="date" id="tenant-entry" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Durasi Kontrak Awal</label>
+                        <select id="tenant-duration" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <option value="1 Bulan (Bulanan)">1 Bulan (Bulanan)</option>
+                            <option value="3 Bulan">3 Bulan</option>
+                            <option value="6 Bulan">6 Bulan</option>
+                            <option value="12 Bulan (Tahunan)">12 Bulan (Tahunan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Uang Deposit / Jaminan (Rp)</label>
+                        <input type="number" id="tenant-deposit" value="300000" min="0" step="50000" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Pekerjaan / Kampus</label>
+                    <input type="text" id="tenant-job" placeholder="Contoh: Mahasiswi UNRI / Karyawan Swasta" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Kontak Darurat (Keluarga)</label>
+                    <input type="text" id="tenant-emergency" placeholder="Ibu Siti - 081398765432" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-tenant')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm">Check-In & Buat Tagihan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Buat Tagihan Baru (Satuan / Massal) -->
+    <div id="modal-invoice" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pastel-border">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 class="text-lg font-extrabold text-pastel-navy">Terbitkan Tagihan Sewa</h3>
+                <button onclick="closeModal('modal-invoice')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-invoice" onsubmit="saveInvoice(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Target Penagihan *</label>
+                    <select id="invoice-tenant" onchange="autoFillInvoiceAmount()" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Periode Bulan *</label>
+                        <input type="text" id="invoice-period" required placeholder="Januari 2027" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Jatuh Tempo *</label>
+                        <input type="date" id="invoice-due" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div id="single-invoice-amounts" class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Nominal Sewa (Rp) *</label>
+                        <input type="number" id="invoice-amount" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Tambahan (Listrik/Laundry)</label>
+                        <input type="number" id="invoice-extra" value="0" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Status Pembayaran</label>
+                        <select id="invoice-status" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <option value="Belum Lunas">Belum Lunas</option>
+                            <option value="Lunas">Lunas</option>
+                            <option value="Terlambat">Terlambat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Metode Bayar</label>
+                        <select id="invoice-method" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <option value="Transfer Bank">Transfer Bank</option>
+                            <option value="QRIS">QRIS</option>
+                            <option value="Tunai">Tunai</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-invoice')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm">Terbitkan Tagihan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Kuitansi Digital Resmi (Cetak / PDF) -->
+    <div id="modal-receipt" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div id="receipt-modal-content" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-pastel-border">
+            <!-- Header Kuitansi -->
+            <div class="flex justify-between items-start border-b-2 border-dashed border-pastel-border pb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pastel-bright to-pastel-accent text-white flex items-center justify-center font-extrabold text-xl shadow-sm">HZ</div>
+                    <div>
+                        <h3 class="font-extrabold text-lg text-pastel-navy" id="rec-kos-name">KOS HASTI ZULFA</h3>
+                        <p class="text-xs text-slate-500" id="rec-kos-address">Jl. Melati Indah No. 88, Pekanbaru</p>
+                        <p class="text-xs text-pastel-deep font-semibold" id="rec-kos-phone">WA Pengelola: 0812-7788-9900</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider" id="rec-badge">LUNAS</span>
+                    <p class="text-xs text-slate-400 mt-1 font-mono" id="rec-id">#INV-2026001</p>
+                </div>
+            </div>
+
+            <!-- Body Kuitansi -->
+            <div class="py-5 space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Telah Terima Dari:</span>
+                    <span class="font-bold text-pastel-navy" id="rec-tenant">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Unit Kamar:</span>
+                    <span class="font-bold text-pastel-navy" id="rec-room">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Periode Sewa:</span>
+                    <span class="font-semibold text-slate-800" id="rec-period">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Tanggal & Metode Bayar:</span>
+                    <span class="font-semibold text-slate-800" id="rec-date">-</span>
+                </div>
+                <div class="border-t border-pastel-border pt-3 mt-3 space-y-2 bg-pastel-bg/50 p-3.5 rounded-2xl">
+                    <div class="flex justify-between text-xs text-slate-600">
+                        <span>Biaya Sewa Kamar</span>
+                        <span id="rec-base" class="font-semibold">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-600">
+                        <span>Biaya Tambahan (Listrik/Laundry/Air)</span>
+                        <span id="rec-extra" class="font-semibold">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-base font-extrabold text-pastel-navy pt-2 border-t border-pastel-border">
+                        <span>TOTAL TAGIHAN</span>
+                        <span class="text-pastel-deep" id="rec-total">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Tanda Tangan -->
+            <div class="border-t-2 border-dashed border-pastel-border pt-5 flex justify-between items-end">
+                <div class="text-[11px] text-slate-400 max-w-[230px]">
+                    Dokumen invoice/kuitansi digital resmi yang diterbitkan oleh sistem manajemen Kos Hasti Zulfa.
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 mb-6">Pengelola Kos,</p>
+                    <p class="font-extrabold text-sm text-pastel-navy underline decoration-pastel-accent" id="rec-owner">Hasti Zulfa</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons (No Print) -->
+            <div class="mt-6 pt-4 border-t border-pastel-border flex justify-end gap-2 no-print">
+                <button onclick="closeModal('modal-receipt')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Tutup</button>
+                <button onclick="window.print()" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white flex items-center gap-2 shadow-sm">
+                    <i class="fas fa-print"></i> Cetak / Simpan PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah Pengeluaran Keuangan -->
+    <div id="modal-expense" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pastel-border">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 class="text-lg font-extrabold text-pastel-navy">Catat Pengeluaran Operasional</h3>
+                <button onclick="closeModal('modal-expense')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-expense" onsubmit="saveExpense(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Kategori Pengeluaran *</label>
+                    <select id="exp-category" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <option value="Listrik Utama (PLN)">Listrik Utama (PLN)</option>
+                        <option value="Air PDAM">Air PDAM</option>
+                        <option value="WiFi & Internet">WiFi & Internet</option>
+                        <option value="Kebersihan & Sampah">Kebersihan & Sampah</option>
+                        <option value="Perbaikan & Maintenance">Perbaikan & Maintenance</option>
+                        <option value="Gaji Penjaga Kos">Gaji Penjaga Kos</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Keterangan *</label>
+                    <input type="text" id="exp-desc" required placeholder="Contoh: Tagihan WiFi Fiber Desember 2026" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Nominal (Rp) *</label>
+                        <input type="number" id="exp-amount" required min="1000" placeholder="450000" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Tanggal *</label>
+                        <input type="date" id="exp-date" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-expense')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white shadow-sm">Simpan Pengeluaran</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Buat Laporan Keluhan / Maintenance -->
+    <div id="modal-complaint" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pastel-border">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 class="text-lg font-extrabold text-pastel-navy">Buat Tiket Keluhan / Perbaikan</h3>
+                <button onclick="closeModal('modal-complaint')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-complaint" onsubmit="saveComplaint(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Unit Kamar *</label>
+                    <select id="comp-room" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Judul Keluhan *</label>
+                    <input type="text" id="comp-title" required placeholder="Contoh: AC Kamar Kurang Dingin / Keran Bocor" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Detail Masalah *</label>
+                    <textarea id="comp-desc" rows="3" required placeholder="Jelaskan kondisi kerusakan secara detail..." class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Tingkat Prioritas</label>
+                    <select id="comp-priority" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <option value="Sedang">Sedang</option>
+                        <option value="Tinggi (Mendesak)">Tinggi (Mendesak)</option>
+                        <option value="Rendah">Rendah</option>
+                    </select>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-complaint')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm">Kirim Tiket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Buat Pengumuman Baru -->
+    <div id="modal-announcement" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pastel-border">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <h3 class="text-lg font-extrabold text-pastel-navy">Posting Pengumuman Kos</h3>
+                <button onclick="closeModal('modal-announcement')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-announcement" onsubmit="saveAnnouncement(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Judul Pengumuman *</label>
+                    <input type="text" id="ann-title" required placeholder="Contoh: Jadwal Pembersihan Tandon Air" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Kategori</label>
+                    <select id="ann-category" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        <option value="Info Umum">Info Umum</option>
+                        <option value="Perawatan Gedung">Perawatan Gedung</option>
+                        <option value="Tata Tertib">Tata Tertib</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-pastel-navy mb-1">Isi Pengumuman *</label>
+                    <textarea id="ann-content" rows="3" required placeholder="Tuliskan pengumuman untuk seluruh penghuni Kos Hasti Zulfa..." class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent"></textarea>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-pastel-border">
+                    <button type="button" onclick="closeModal('modal-announcement')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm">Terbitkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // --- 1. INITIAL STATE & DUMMY DATA ---
+        const STORAGE_KEY = 'kos_hasti_zulfa_pastel_v2';
+
+        const defaultData = {
+            kosProfile: {
+                name: "Kos Hasti Zulfa",
+                owner: "Hasti Zulfa",
+                phone: "6281277889900",
+                phoneDisplay: "0812-7788-9900",
+                address: "Jl. Melati Indah No. 88, Kec. Tampan, Kota Pekanbaru, Riau 28293",
+                wifiName: "Kos_Hasti_Zulfa_5G",
+                wifiPass: "hastizulfa2026",
+                bankInfo: "Bank Mandiri - 1080012345678 a.n. Hasti Zulfa",
+                qrisName: "QRIS KOS HASTI ZULFA (NMID: ID102026889911)",
+                facilities: [
+                    "WiFi High-Speed 100 Mbps (24 Jam)",
+                    "CCTV Keamanan 24 Jam di Setiap Sudut",
+                    "Parkir Motor & Mobil Luas Berkanopi",
+                    "Dapur Bersama + Kulkas & Dispenser Air Minum",
+                    "Area Jemuran & Mesin Cuci Bersama",
+                    "Akses Gerbang 24 Jam (Kunci Pribadi)"
+                ],
+                rules: [
+                    "Tamu lawan jenis dilarang masuk ke dalam kamar kos.",
+                    "Jam bertamu maksimal hingga pukul 22.00 WIB.",
+                    "Pembayaran sewa dilakukan paling lambat tanggal 5 setiap bulannya.",
+                    "Wajib menjaga kebersihan kamar, dapur bersama, dan kamar mandi.",
+                    "Dilarang membawa barang terlarang, minuman keras, atau hewan peliharaan.",
+                    "Matikan AC, lampu, dan keran air saat meninggalkan kamar."
+                ]
+            },
+            rooms: [
+                { id: 'r1', number: 'A-01', floor: 'Lantai 1', type: 'VIP AC + KM Dalam', price: 1650000, status: 'Terisi', facilities: ['AC', 'KM Dalam', 'Kasur Queen', 'Lemari', 'Meja Kerja', 'WiFi'] },
+                { id: 'r2', number: 'A-02', floor: 'Lantai 1', type: 'VIP AC + KM Dalam', price: 1650000, status: 'Terisi', facilities: ['AC', 'KM Dalam', 'Kasur Queen', 'Lemari', 'Meja Kerja', 'WiFi'] },
+                { id: 'r3', number: 'A-03', floor: 'Lantai 1', type: 'Deluxe AC', price: 1350000, status: 'Tersedia', facilities: ['AC', 'Kasur Single', 'Lemari', 'Meja Belajar', 'WiFi'] },
+                { id: 'r4', number: 'A-04', floor: 'Lantai 1', type: 'Deluxe AC', price: 1350000, status: 'Terisi', facilities: ['AC', 'Kasur Single', 'Lemari', 'Meja Belajar', 'WiFi'] },
+                { id: 'r5', number: 'B-01', floor: 'Lantai 2', type: 'VIP AC + KM Dalam', price: 1750000, status: 'Terisi', facilities: ['AC', 'KM Dalam', 'Water Heater', 'Kasur Queen', 'Balkon', 'WiFi'] },
+                { id: 'r6', number: 'B-02', floor: 'Lantai 2', type: 'VIP AC + KM Dalam', price: 1750000, status: 'Tersedia', facilities: ['AC', 'KM Dalam', 'Water Heater', 'Kasur Queen', 'Balkon', 'WiFi'] },
+                { id: 'r7', number: 'B-03', floor: 'Lantai 2', type: 'Reguler Kipas', price: 950000, status: 'Terisi', facilities: ['Kipas Angin', 'Kasur Single', 'Lemari', 'WiFi'] },
+                { id: 'r8', number: 'B-04', floor: 'Lantai 2', type: 'Reguler Kipas', price: 950000, status: 'Maintenance', facilities: ['Kipas Angin', 'Kasur Single', 'Lemari', 'WiFi'] }
+            ],
+            tenants: [
+                { id: 't1', name: 'Nadia Putri Rahmawati', phone: '6281234567801', nik: '1471085204990002', roomId: 'r1', entryDate: '2026-08-01', duration: '6 Bulan', deposit: 500000, job: 'Mahasiswi Kedokteran UNRI', emergency: 'Bpk. Hendra - 081266554433' },
+                { id: 't2', name: 'Aulia Salsabila', phone: '6282288990011', nik: '1471046109000005', roomId: 'r2', entryDate: '2026-09-05', duration: '12 Bulan (Tahunan)', deposit: 500000, job: 'Staff Bank Riau Kepri', emergency: 'Ibu Ratna - 081377665544' },
+                { id: 't3', name: 'Dina Febrianti', phone: '6285277112233', nik: '1401024502010001', roomId: 'r4', entryDate: '2026-10-01', duration: '1 Bulan (Bulanan)', deposit: 300000, job: 'Mahasiswi UIN Suska', emergency: 'Ibu Yanti - 085311223344' },
+                { id: 't4', name: 'Dr. Clara Wijaya', phone: '628117554433', nik: '1471095511960003', roomId: 'r5', entryDate: '2026-06-15', duration: '12 Bulan (Tahunan)', deposit: 500000, job: 'Dokter Muda RSUD', emergency: 'Bpk. Wijaya - 08117550011' },
+                { id: 't5', name: 'Siti Nurhaliza', phone: '6282388441122', nik: '1403096003020004', roomId: 'r7', entryDate: '2026-11-01', duration: '3 Bulan', deposit: 300000, job: 'Admin E-Commerce', emergency: 'Kakak Rina - 082388441199' }
+            ],
+            invoices: [
+                { id: 'INV-20261201', tenantId: 't1', roomNumber: 'A-01', period: 'Desember 2026', amount: 1650000, extra: 0, dueDate: '2026-12-05', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-03' },
+                { id: 'INV-20261202', tenantId: 't2', roomNumber: 'A-02', period: 'Desember 2026', amount: 1650000, extra: 50000, dueDate: '2026-12-05', status: 'Lunas', method: 'QRIS', paidDate: '2026-12-05' },
+                { id: 'INV-20261203', tenantId: 't3', roomNumber: 'A-04', period: 'Desember 2026', amount: 1350000, extra: 0, dueDate: '2026-12-10', status: 'Terlambat', method: 'Transfer Bank', paidDate: null },
+                { id: 'INV-20261204', tenantId: 't4', roomNumber: 'B-01', period: 'Desember 2026', amount: 1750000, extra: 0, dueDate: '2026-12-15', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-10' },
+                { id: 'INV-20261205', tenantId: 't5', roomNumber: 'B-03', period: 'Desember 2026', amount: 950000, extra: 25000, dueDate: '2026-12-15', status: 'Belum Lunas', method: 'QRIS', paidDate: null }
+            ],
+            expenses: [
+                { id: 'e1', category: 'Listrik Utama (PLN)', desc: 'Token Listrik Utama & Koridor Desember', amount: 1100000, date: '2026-12-02' },
+                { id: 'e2', category: 'Air PDAM', desc: 'Tagihan Air PDAM Bulanan', amount: 250000, date: '2026-12-03' },
+                { id: 'e3', category: 'WiFi & Internet', desc: 'Langganan WiFi Fiber 100Mbps', amount: 475000, date: '2026-12-04' },
+                { id: 'e4', category: 'Kebersihan & Sampah', desc: 'Iuran Sampah & Perlengkapan Kebersihan', amount: 200000, date: '2026-12-06' },
+                { id: 'e5', category: 'Perbaikan & Maintenance', desc: 'Cat Ulang & Perbaikan Plafon Kamar B-04', amount: 650000, date: '2026-12-09' }
+            ],
+            complaints: [
+                { id: 'c1', roomNumber: 'A-02', tenantName: 'Aulia Salsabila', title: 'AC Kamar Kurang Dingin', desc: 'Sejak kemarin sore AC terasa hanya keluar angin saja, kemungkinan perlu cuci AC atau tambah freon.', priority: 'Tinggi (Mendesak)', status: 'Diproses', cost: 150000, date: '2026-12-11' },
+                { id: 'c2', roomNumber: 'B-03', tenantName: 'Siti Nurhaliza', title: 'Lampu Lorong Lantai 2 Berkedip', desc: 'Lampu di depan kamar B-03 berkedip-kedip saat malam hari.', priority: 'Sedang', status: 'Menunggu', cost: 0, date: '2026-12-12' },
+                { id: 'c3', roomNumber: 'A-01', tenantName: 'Nadia Putri Rahmawati', title: 'Keran Wastafel Agak Seret', desc: 'Keran air di kamar mandi dalam agak keras saat diputar.', priority: 'Rendah', status: 'Selesai', cost: 45000, date: '2026-12-01' }
+            ],
+            announcements: [
+                { id: 'a1', title: 'Jadwal Pembersihan Tandon Air Kos', category: 'Perawatan Gedung', content: 'Diberitahukan kepada seluruh penghuni bahwa hari Minggu pukul 09.00 - 11.00 WIB akan dilakukan pengurasan tandon air. Mohon menampung air secukupnya.', date: '2026-12-10' },
+                { id: 'a2', title: 'Pengingat Batas Jam Bertamu & Keamanan Gerbang', category: 'Tata Tertib', content: 'Demi kenyamanan bersama, batas jam bertamu maksimal pukul 22.00 WIB. Pastikan gerbang utama selalu dikunci kembali saat keluar/masuk malam hari.', date: '2026-12-01' }
+            ]
+        };
+
+        let appData = loadData();
+        let currentRole = 'admin'; // 'admin' or 'tenant'
+        let activeTenantId = appData.tenants[0]?.id || null;
+        let currentTab = 'dashboard';
+        let roomFilterStatus = 'Semua';
+        let roomFilterFloor = 'Semua';
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {
+                    return JSON.parse(JSON.stringify(defaultData));
+                }
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function resetDemoData() {
+            appData = JSON.parse(JSON.stringify(defaultData));
+            saveData();
+            activeTenantId = appData.tenants[0]?.id || null;
+            showToast('Data demo berhasil di-reset ke pengaturan awal!', 'info');
+            renderApp();
+        }
+
+        // --- 2. FORMATTING HELPERS ---
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num || 0);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return new Date(dateStr).toLocaleDateString('id-ID', options);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-pastel-accent text-white border border-pastel-deep',
+                error: 'bg-rose-500 text-white border border-rose-600',
+                info: 'bg-pastel-navy text-white border border-slate-700'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-sm font-semibold pointer-events-auto transform transition-all duration-300`;
+            toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- 3. NAVIGATION & ROLE SWITCHING ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function switchRole(role) {
+            currentRole = role;
+            const btnAdmin = document.getElementById('btn-role-admin');
+            const btnTenant = document.getElementById('btn-role-tenant');
+            const tenantSelector = document.getElementById('tenant-selector-box');
+            const mobileBadge = document.getElementById('mobile-role-badge');
+
+            if (role === 'admin') {
+                btnAdmin.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-pastel-accent text-white shadow-xs';
+                btnTenant.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-pastel-navy/70 hover:text-pastel-navy';
+                tenantSelector.classList.add('hidden');
+                mobileBadge.textContent = 'Akun Pengelola';
+                document.getElementById('sidebar-user-name').textContent = appData.kosProfile.owner;
+                document.getElementById('sidebar-user-role').textContent = 'Pemilik & Pengelola';
+                document.getElementById('sidebar-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(appData.kosProfile.owner)}&background=3898EC&color=fff&bold=true`;
+                currentTab = 'dashboard';
+            } else {
+                btnTenant.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-pastel-accent text-white shadow-xs';
+                btnAdmin.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-pastel-navy/70 hover:text-pastel-navy';
+                tenantSelector.classList.remove('hidden');
+                mobileBadge.textContent = 'Akun Penghuni';
+                populateTenantSelector();
+                currentTab = 'tenant-home';
+            }
+            renderApp();
+        }
+
+        function populateTenantSelector() {
+            const select = document.getElementById('active-tenant-select');
+            if (appData.tenants.length === 0) {
+                select.innerHTML = '<option value="">Belum ada penghuni</option>';
+                return;
+            }
+            if (!activeTenantId || !appData.tenants.find(t => t.id === activeTenantId)) {
+                activeTenantId = appData.tenants[0].id;
+            }
+            select.innerHTML = appData.tenants.map(t => {
+                const room = appData.rooms.find(r => r.id === t.roomId);
+                return `<option value="${t.id}" ${t.id === activeTenantId ? 'selected' : ''}>${t.name} (Kamar ${room ? room.number : '-'})</option>`;
+            }).join('');
+            updateTenantSidebarProfile();
+        }
+
+        function changeActiveTenant(tenantId) {
+            activeTenantId = tenantId;
+            updateTenantSidebarProfile();
+            renderApp();
+        }
+
+        function updateTenantSidebarProfile() {
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (tenant) {
+                const room = appData.rooms.find(r => r.id === tenant.roomId);
+                document.getElementById('sidebar-user-name').textContent = tenant.name;
+                document.getElementById('sidebar-user-role').textContent = `Penghuni Kamar ${room ? room.number : '-'}`;
+                document.getElementById('sidebar-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(tenant.name)}&background=0284C7&color=fff&bold=true`;
+            }
+        }
+
+        function navigateTo(tab) {
+            currentTab = tab;
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                if (!sidebar.classList.contains('-translate-x-full')) {
+                    toggleSidebar();
+                }
+            }
+            renderApp();
+        }
+
+        function renderNavigation() {
+            const navMenu = document.getElementById('nav-menu');
+            const pendingComplaints = appData.complaints.filter(c => c.status !== 'Selesai').length;
+            const unpaidInvoices = appData.invoices.filter(i => i.status !== 'Lunas').length;
+
+            const adminMenus = [
+                { id: 'dashboard', label: 'Dashboard Utama', icon: 'fa-chart-pie' },
+                { id: 'rooms', label: 'Manajemen Kamar', icon: 'fa-door-open' },
+                { id: 'tenants', label: 'Data Penghuni & Sewa', icon: 'fa-users' },
+                { id: 'invoices', label: 'Tagihan & Kuitansi', icon: 'fa-file-invoice-dollar', badge: unpaidInvoices },
+                { id: 'finance', label: 'Buku Kas & Laporan', icon: 'fa-wallet' },
+                { id: 'complaints', label: 'Keluhan & Pengumuman', icon: 'fa-bullhorn', badge: pendingComplaints },
+                { id: 'settings', label: 'Profil & Pengaturan Akun', icon: 'fa-cog' }
+            ];
+
+            const tenantMenus = [
+                { id: 'tenant-home', label: 'Portal Kamar Saya', icon: 'fa-house-user' },
+                { id: 'tenant-invoices', label: 'Tagihan & Kuitansi', icon: 'fa-receipt' },
+                { id: 'tenant-complaints', label: 'Lapor Kerusakan', icon: 'fa-screwdriver-wrench' },
+                { id: 'tenant-announcements', label: 'Pengumuman & Aturan', icon: 'fa-clipboard-list' },
+                { id: 'tenant-profile', label: 'Profil Akun Saya', icon: 'fa-user-cog' }
+            ];
+
+            const menus = currentRole === 'admin' ? adminMenus : tenantMenus;
+
+            navMenu.innerHTML = menus.map(m => {
+                const active = currentTab === m.id;
+                return `
+                    <button onclick="navigateTo('${m.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${active ? 'bg-pastel-accent text-white shadow-sm' : 'text-pastel-navy/80 hover:bg-white hover:text-pastel-navy'}">
+                        <div class="flex items-center gap-3">
+                            <i class="fas ${m.icon} w-5 text-center ${active ? 'text-white' : 'text-pastel-deep'}"></i>
+                            <span>${m.label}</span>
+                        </div>
+                        ${m.badge > 0 ? `<span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full ${active ? 'bg-white text-pastel-deep' : 'bg-pastel-mid text-pastel-navy'}">${m.badge}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // --- 4. VIEW RENDERERS ---
+        function renderApp() {
+            document.getElementById('brand-kos-name').textContent = appData.kosProfile.name;
+            renderNavigation();
+            const content = document.getElementById('app-content');
+            const titleEl = document.getElementById('page-title');
+            const subEl = document.getElementById('page-subtitle');
+
+            document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            if (currentTab === 'dashboard') {
+                titleEl.textContent = 'Dashboard Utama';
+                subEl.textContent = `Selamat datang kembali, Ibu ${appData.kosProfile.owner}! Pantau okupansi & keuangan kos secara real-time.`;
+                content.innerHTML = renderDashboardView();
+            } else if (currentTab === 'rooms') {
+                titleEl.textContent = 'Manajemen Kamar & Fasilitas';
+                subEl.textContent = 'Kelola unit kamar, lantai, tipe kamar, harga sewa, dan status ketersediaan.';
+                content.innerHTML = renderRoomsView();
+            } else if (currentTab === 'tenants') {
+                titleEl.textContent = 'Data Penghuni & Kontrak Sewa';
+                subEl.textContent = 'Kelola penyewa aktif, deposit jaminan, kontrak sewa, dan proses check-in/check-out.';
+                content.innerHTML = renderTenantsView();
+            } else if (currentTab === 'invoices') {
+                titleEl.textContent = 'Tagihan & Kuitansi Digital';
+                subEl.textContent = 'Terbitkan tagihan bulanan satuan atau massal, kirim pengingat WA, dan cetak kuitansi.';
+                content.innerHTML = renderInvoicesView();
+            } else if (currentTab === 'finance') {
+                titleEl.textContent = 'Buku Kas & Laporan Keuangan';
+                subEl.textContent = 'Rekapitulasi pemasukan sewa, pengeluaran operasional, laba bersih, dan ekspor CSV.';
+                content.innerHTML = renderFinanceView();
+            } else if (currentTab === 'complaints') {
+                titleEl.textContent = 'Pusat Keluhan & Papan Pengumuman';
+                subEl.textContent = 'Tindak lanjuti tiket perbaikan kamar dan kelola pengumuman untuk seluruh penghuni.';
+                content.innerHTML = renderComplaintsAndAnnouncementsAdminView();
+            } else if (currentTab === 'settings') {
+                titleEl.textContent = 'Profil & Pengaturan Akun Kos';
+                subEl.textContent = 'Sesuaikan identitas kos, informasi rekening/QRIS pembayaran, WiFi, dan kontak admin.';
+                content.innerHTML = renderAdminSettingsView();
+            } else if (currentTab === 'tenant-home') {
+                titleEl.textContent = 'Portal Penghuni - Kamar Saya';
+                subEl.textContent = `Selamat datang di portal digital ${appData.kosProfile.name}.`;
+                content.innerHTML = renderTenantHomeView();
+            } else if (currentTab === 'tenant-invoices') {
+                titleEl.textContent = 'Tagihan & Kuitansi Saya';
+                subEl.textContent = 'Lihat rincian tagihan sewa, info rekening/QRIS pembayaran, dan unduh kuitansi.';
+                content.innerHTML = renderTenantInvoicesView();
+            } else if (currentTab === 'tenant-complaints') {
+                titleEl.textContent = 'Lapor Kerusakan & Keluhan';
+                subEl.textContent = 'Kirim tiket perbaikan fasilitas kamar dan pantau progres penanganannya.';
+                content.innerHTML = renderTenantComplaintsView();
+            } else if (currentTab === 'tenant-announcements') {
+                titleEl.textContent = 'Papan Pengumuman & Tata Tertib';
+                subEl.textContent = `Informasi terbaru dan peraturan resmi penghuni ${appData.kosProfile.name}.`;
+                content.innerHTML = renderTenantAnnouncementsView();
+            } else if (currentTab === 'tenant-profile') {
+                titleEl.textContent = 'Profil & Pengaturan Akun Saya';
+                subEl.textContent = 'Perbarui nomor WhatsApp, pekerjaan/kampus, dan kontak darurat keluarga Anda.';
+                content.innerHTML = renderTenantProfileView();
+            }
+        }
+
+        // --- VIEW 1: ADMIN DASHBOARD ---
+        function renderDashboardView() {
+            const totalRooms = appData.rooms.length;
+            const occupiedRooms = appData.rooms.filter(r => r.status === 'Terisi').length;
+            const emptyRooms = appData.rooms.filter(r => r.status === 'Tersedia').length;
+            const maintRooms = appData.rooms.filter(r => r.status === 'Maintenance').length;
+            const occupancyRate = totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
+
+            const paidInvoices = appData.invoices.filter(i => i.status === 'Lunas');
+            const unpaidInvoices = appData.invoices.filter(i => i.status !== 'Lunas');
+            const totalIncome = paidInvoices.reduce((sum, i) => sum + i.amount + (i.extra || 0), 0);
+            const pendingIncome = unpaidInvoices.reduce((sum, i) => sum + i.amount + (i.extra || 0), 0);
+            const totalExpense = appData.expenses.reduce((sum, e) => sum + e.amount, 0);
+            const netBalance = totalIncome - totalExpense;
+
+            // Bar Chart Data (Simulasi 4 Bulan Terakhir + Bulan Ini Real-time)
+            const monthlyStats = [
+                { month: 'Sep 2026', income: 6400000, expense: 2100000 },
+                { month: 'Okt 2026', income: 7100000, expense: 2350000 },
+                { month: 'Nov 2026', income: 7350000, expense: 2200000 },
+                { month: 'Des 2026', income: totalIncome, expense: totalExpense }
+            ];
+            const maxVal = Math.max(...monthlyStats.map(m => Math.max(m.income, m.expense)), 1000000);
+
+            return `
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
+                    <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Okupansi Kamar</p>
+                            <h3 class="text-2xl font-extrabold text-pastel-navy mt-1">${occupiedRooms} <span class="text-sm font-medium text-slate-400">/ ${totalRooms}</span></h3>
+                            <p class="text-xs text-pastel-deep font-bold mt-1"><i class="fas fa-chart-line mr-1"></i>${occupancyRate}% Terisi (${emptyRooms} Tersedia)</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-pastel-soft text-pastel-deep flex items-center justify-center text-xl">
+                            <i class="fas fa-bed"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pendapatan (Lunas)</p>
+                            <h3 class="text-xl font-extrabold text-pastel-navy mt-1">${formatRupiah(totalIncome)}</h3>
+                            <p class="text-xs text-emerald-600 font-semibold mt-1">${paidInvoices.length} transaksi terverifikasi</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tagihan Pending</p>
+                            <h3 class="text-xl font-extrabold text-amber-600 mt-1">${formatRupiah(pendingIncome)}</h3>
+                            <p class="text-xs text-amber-700 font-semibold mt-1">${unpaidInvoices.length} tagihan belum lunas</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-pastel-soft to-pastel-mid/70 p-5 rounded-3xl border border-pastel-bright/50 shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-pastel-deep uppercase tracking-wider">Saldo Kas / Laba</p>
+                            <h3 class="text-xl font-extrabold text-pastel-navy mt-1">${formatRupiah(netBalance)}</h3>
+                            <p class="text-xs text-pastel-navy/70 font-medium mt-1">Keluar: ${formatRupiah(totalExpense)}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-white text-pastel-accent flex items-center justify-center text-xl shadow-xs">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Denah Kamar Interaktif & Grafik Analitik -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Denah Kamar Interaktif -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h3 class="font-extrabold text-pastel-navy text-base">Denah Kamar Interaktif</h3>
+                                <p class="text-xs text-slate-500">Klik unit kamar untuk menyewakan atau melihat detail penghuni</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pastel-accent"></span> Terisi (${occupiedRooms})</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Tersedia (${emptyRooms})</span>
+                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Maintenance (${maintRooms})</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            ${appData.rooms.map(room => {
+                                const tenant = appData.tenants.find(t => t.roomId === room.id);
+                                const tenantUnpaid = tenant && appData.invoices.some(i => i.tenantId === tenant.id && i.status !== 'Lunas');
+                                
+                                let cardStyle = 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-400';
+                                let dotColor = 'bg-emerald-400';
+                                if (room.status === 'Terisi') {
+                                    cardStyle = tenantUnpaid ? 'bg-rose-50/70 border-rose-200 hover:border-rose-400' : 'bg-pastel-soft/70 border-pastel-mid hover:border-pastel-accent';
+                                    dotColor = tenantUnpaid ? 'bg-rose-500' : 'bg-pastel-accent';
+                                } else if (room.status === 'Maintenance') {
+                                    cardStyle = 'bg-amber-50/70 border-amber-200 hover:border-amber-400';
+                                    dotColor = 'bg-amber-400';
+                                }
+
+                                return `
+                                    <div onclick="${room.status === 'Tersedia' ? `openTenantModalWithRoom('${room.id}')` : `navigateTo('rooms')`}" class="cursor-pointer p-3.5 rounded-2xl border ${cardStyle} transition-all hover:-translate-y-0.5">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="font-extrabold text-pastel-navy text-sm">${room.number}</span>
+                                            <span class="w-2.5 h-2.5 rounded-full ${dotColor}" title="${tenantUnpaid ? 'Ada Tagihan Jatuh Tempo' : room.status}"></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 truncate">${room.type}</p>
+                                        <p class="text-xs font-bold text-pastel-navy mt-2 truncate">
+                                            ${tenant ? `<i class="fas fa-user text-[10px] text-pastel-deep mr-1"></i>${tenant.name.split(' ')[0]}` : `<span class="text-emerald-700">+ Sewakan</span>`}
+                                        </p>
+                                        ${tenantUnpaid ? `<span class="inline-block mt-1 text-[10px] font-bold text-rose-600">Jatuh Tempo</span>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Grafik Pemasukan vs Pengeluaran -->
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-extrabold text-pastel-navy text-base">Analitik Kas Bulanan</h3>
+                            <p class="text-xs text-slate-500 mb-5">Perbandingan Pemasukan vs Pengeluaran</p>
+                            
+                            <div class="space-y-4">
+                                ${monthlyStats.map(m => {
+                                    const incPct = Math.round((m.income / maxVal) * 100);
+                                    const expPct = Math.round((m.expense / maxVal) * 100);
+                                    return `
+                                        <div>
+                                            <div class="flex justify-between text-xs font-bold text-pastel-navy mb-1">
+                                                <span>${m.month}</span>
+                                                <span class="text-pastel-deep">${formatRupiah(m.income - m.expense)}</span>
+                                            </div>
+                                            <div class="space-y-1">
+                                                <div class="w-full bg-pastel-bg rounded-full h-2.5 overflow-hidden">
+                                                    <div class="bg-pastel-accent h-2.5 rounded-full transition-all duration-500" style="width: ${incPct}%" title="Pemasukan: ${formatRupiah(m.income)}"></div>
+                                                </div>
+                                                <div class="w-full bg-pastel-bg rounded-full h-2 overflow-hidden">
+                                                    <div class="bg-rose-400 h-2 rounded-full transition-all duration-500" style="width: ${expPct}%" title="Pengeluaran: ${formatRupiah(m.expense)}"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                        <div class="pt-4 mt-4 border-t border-pastel-border flex items-center justify-between text-xs font-semibold text-slate-500">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-pastel-accent"></span> Pemasukan</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-400"></span> Pengeluaran</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tagihan Pending & Keluhan Terbaru -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-extrabold text-pastel-navy">Tagihan Perlu Tindak Lanjut</h3>
+                            <button onclick="navigateTo('invoices')" class="text-xs font-bold text-pastel-deep hover:underline">Lihat Semua</button>
+                        </div>
+                        <div class="space-y-3">
+                            ${unpaidInvoices.length === 0 ? `
+                                <p class="text-center py-6 text-slate-400 text-sm">Semua tagihan bulan ini sudah lunas!</p>
+                            ` : unpaidInvoices.map(inv => {
+                                const tenant = appData.tenants.find(t => t.id === inv.tenantId);
+                                const total = inv.amount + (inv.extra || 0);
+                                return `
+                                    <div class="p-3.5 rounded-2xl bg-pastel-bg/60 border border-pastel-border flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-bold text-pastel-navy truncate">${tenant ? tenant.name : 'Penghuni'} <span class="text-xs font-normal text-slate-500">(Kamar ${inv.roomNumber})</span></p>
+                                            <p class="text-xs text-rose-600 font-bold">${formatRupiah(total)} • <span class="font-medium text-slate-500">${inv.status}</span></p>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button onclick="sendWhatsAppReminder('${inv.id}')" title="Kirim Pengingat WA" class="p-2 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-500 hover:text-white transition-colors">
+                                                <i class="fab fa-whatsapp"></i>
+                                            </button>
+                                            <button onclick="markInvoicePaid('${inv.id}')" title="Tandai Lunas" class="px-3 py-1.5 rounded-xl bg-pastel-accent text-white hover:bg-pastel-deep text-xs font-bold transition-colors">
+                                                Lunasi
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-extrabold text-pastel-navy">Tiket Keluhan Terbaru</h3>
+                            <button onclick="navigateTo('complaints')" class="text-xs font-bold text-pastel-deep hover:underline">Kelola Tiket</button>
+                        </div>
+                        <div class="space-y-3">
+                            ${appData.complaints.slice(0, 3).map(c => `
+                                <div class="p-3.5 rounded-2xl bg-pastel-bg/60 border border-pastel-border flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded-md bg-pastel-mid text-pastel-navy font-extrabold text-[11px]">${c.roomNumber}</span>
+                                            <p class="text-sm font-bold text-pastel-navy truncate">${c.title}</p>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1 truncate">Oleh ${c.tenantName} • ${formatDate(c.date)}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${c.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : c.status === 'Diproses' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">${c.status}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 2: MANAJEMEN KAMAR ---
+        function renderRoomsView() {
+            const filteredRooms = appData.rooms.filter(r => {
+                const matchStatus = roomFilterStatus === 'Semua' || r.status === roomFilterStatus;
+                const matchFloor = roomFilterFloor === 'Semua' || r.floor === roomFilterFloor;
+                return matchStatus && matchFloor;
+            });
+
+            return `
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Filter Status -->
+                        ${['Semua', 'Tersedia', 'Terisi', 'Maintenance'].map(status => `
+                            <button onclick="setRoomFilterStatus('${status}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${roomFilterStatus === status ? 'bg-pastel-accent text-white shadow-xs' : 'bg-white text-pastel-navy border border-pastel-border hover:bg-pastel-soft'}">
+                                ${status}
+                            </button>
+                        `).join('')}
+                        <span class="text-slate-300 mx-1">|</span>
+                        <!-- Filter Lantai -->
+                        <select onchange="setRoomFilterFloor(this.value)" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-pastel-navy border border-pastel-border focus:outline-none">
+                            <option value="Semua" ${roomFilterFloor === 'Semua' ? 'selected' : ''}>Semua Lantai</option>
+                            <option value="Lantai 1" ${roomFilterFloor === 'Lantai 1' ? 'selected' : ''}>Lantai 1</option>
+                            <option value="Lantai 2" ${roomFilterFloor === 'Lantai 2' ? 'selected' : ''}>Lantai 2</option>
+                            <option value="Lantai 3" ${roomFilterFloor === 'Lantai 3' ? 'selected' : ''}>Lantai 3</option>
+                        </select>
+                    </div>
+
+                    <button onclick="openRoomModal()" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 self-start lg:self-auto">
+                        <i class="fas fa-plus"></i> Tambah Unit Kamar
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${filteredRooms.map(room => {
+                        const tenant = appData.tenants.find(t => t.roomId === room.id);
+                        const statusBadge = room.status === 'Terisi' 
+                            ? 'bg-pastel-soft text-pastel-deep border-pastel-mid' 
+                            : room.status === 'Tersedia' 
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                            : 'bg-amber-50 text-amber-700 border-amber-200';
+
+                        return `
+                            <div class="bg-white rounded-3xl border border-pastel-border shadow-xs overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
+                                <div class="p-5">
+                                    <div class="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span class="text-xs font-bold text-pastel-deep uppercase">${room.floor}</span>
+                                            <h3 class="text-xl font-extrabold text-pastel-navy">Kamar ${room.number}</h3>
+                                        </div>
+                                        <span class="px-3 py-1 rounded-full text-xs font-bold border ${statusBadge}">${room.status}</span>
+                                    </div>
+                                    <p class="text-sm font-semibold text-slate-600 mb-1">${room.type}</p>
+                                    <p class="text-lg font-extrabold text-pastel-navy mb-4">${formatRupiah(room.price)} <span class="text-xs font-normal text-slate-400">/ bulan</span></p>
+                                    
+                                    <div class="flex flex-wrap gap-1.5 mb-4">
+                                        ${room.facilities.map(f => `<span class="px-2.5 py-0.5 bg-pastel-bg text-pastel-navy border border-pastel-border rounded-lg text-[11px] font-semibold">${f}</span>`).join('')}
+                                    </div>
+
+                                    <div class="p-3.5 rounded-2xl bg-pastel-bg/70 border border-pastel-border">
+                                        ${tenant ? `
+                                            <p class="text-[11px] text-slate-400 font-medium">Penghuni Aktif:</p>
+                                            <p class="text-sm font-bold text-pastel-navy">${tenant.name}</p>
+                                            <p class="text-xs text-slate-500">Kontrak: ${tenant.duration} • Masuk ${formatDate(tenant.entryDate)}</p>
+                                        ` : `
+                                            <p class="text-xs text-slate-500 italic py-1">Unit kamar siap dihuni penyewa baru.</p>
+                                        `}
+                                    </div>
+                                </div>
+
+                                <div class="px-5 py-3 bg-pastel-soft/40 border-t border-pastel-border flex items-center justify-between gap-2">
+                                    ${room.status === 'Tersedia' ? `
+                                        <button onclick="openTenantModalWithRoom('${room.id}')" class="text-xs font-extrabold text-pastel-deep hover:underline flex items-center gap-1">
+                                            <i class="fas fa-user-plus"></i> Check-In Penghuni
+                                        </button>
+                                    ` : `<span></span>`}
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="openRoomModal('${room.id}')" class="p-2 text-pastel-navy/70 hover:text-pastel-deep rounded-xl hover:bg-white" title="Edit Kamar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button onclick="deleteRoom('${room.id}')" class="p-2 text-pastel-navy/70 hover:text-rose-600 rounded-xl hover:bg-white" title="Hapus Kamar">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function setRoomFilterStatus(status) { roomFilterStatus = status; renderApp(); }
+        function setRoomFilterFloor(floor) { roomFilterFloor = floor; renderApp(); }
+
+        // --- VIEW 3: DATA PENGHUNI & KONTRAK ---
+        function renderTenantsView() {
+            const totalDeposit = appData.tenants.reduce((sum, t) => sum + (t.deposit || 0), 0);
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="px-3.5 py-2 rounded-xl bg-white border border-pastel-border text-xs font-bold text-pastel-navy">
+                            Total Penghuni: <span class="text-pastel-deep">${appData.tenants.length} Orang</span>
+                        </span>
+                        <span class="px-3.5 py-2 rounded-xl bg-white border border-pastel-border text-xs font-bold text-pastel-navy">
+                            Total Deposit Dipegang: <span class="text-emerald-600">${formatRupiah(totalDeposit)}</span>
+                        </span>
+                    </div>
+                    <button onclick="openTenantModalWithRoom()" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 self-start sm:self-auto">
+                        <i class="fas fa-user-plus"></i> Check-In Penghuni Baru
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-pastel-border shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-pastel-soft/60 border-b border-pastel-border text-xs font-extrabold uppercase text-pastel-navy">
+                                    <th class="py-3.5 px-4">Penghuni & Identitas</th>
+                                    <th class="py-3.5 px-4">Kamar & Kontrak</th>
+                                    <th class="py-3.5 px-4">Deposit</th>
+                                    <th class="py-3.5 px-4">Kontak & Darurat</th>
+                                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-pastel-border text-sm">
+                                ${appData.tenants.length === 0 ? `
+                                    <tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada penghuni aktif terdaftar.</td></tr>
+                                ` : appData.tenants.map(t => {
+                                    const room = appData.rooms.find(r => r.id === t.roomId);
+                                    return `
+                                        <tr class="hover:bg-pastel-bg/50">
+                                            <td class="py-4 px-4">
+                                                <div class="flex items-center gap-3">
+                                                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(t.name)}&background=BAE0FD&color=0F2942&bold=true" class="w-10 h-10 rounded-full">
+                                                    <div>
+                                                        <p class="font-bold text-pastel-navy">${t.name}</p>
+                                                        <p class="text-xs text-slate-500">NIK: ${t.nik} • ${t.job || '-'}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-4">
+                                                <span class="px-2.5 py-1 rounded-lg bg-pastel-soft text-pastel-deep font-extrabold text-xs border border-pastel-mid">
+                                                    Kamar ${room ? room.number : '-'}
+                                                </span>
+                                                <p class="text-xs text-slate-500 mt-1">${t.duration || 'Bulanan'} • Masuk ${formatDate(t.entryDate)}</p>
+                                            </td>
+                                            <td class="py-4 px-4 font-bold text-slate-700 text-xs">${formatRupiah(t.deposit)}</td>
+                                            <td class="py-4 px-4">
+                                                <a href="https://wa.me/${t.phone}" target="_blank" class="text-emerald-600 hover:underline font-bold text-xs flex items-center gap-1">
+                                                    <i class="fab fa-whatsapp"></i> +${t.phone}
+                                                </a>
+                                                <p class="text-[11px] text-slate-400 mt-0.5">Darurat: ${t.emergency || '-'}</p>
+                                            </td>
+                                            <td class="py-4 px-4 text-right">
+                                                <button onclick="checkoutTenant('${t.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white text-xs font-bold transition-colors border border-rose-200">
+                                                    Check-Out
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 4: TAGIHAN & KUITANSI DIGITAL ---
+        function renderInvoicesView() {
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <p class="text-sm text-slate-600">Kelola invoice sewa bulanan, kirim pengingat WhatsApp, dan cetak kuitansi resmi.</p>
+                    <button onclick="openInvoiceModal()" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 self-start sm:self-auto">
+                        <i class="fas fa-plus"></i> Buat Tagihan (Satuan / Massal)
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-pastel-border shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-pastel-soft/60 border-b border-pastel-border text-xs font-extrabold uppercase text-pastel-navy">
+                                    <th class="py-3.5 px-4">No. Invoice</th>
+                                    <th class="py-3.5 px-4">Penghuni & Kamar</th>
+                                    <th class="py-3.5 px-4">Periode</th>
+                                    <th class="py-3.5 px-4">Total Tagihan</th>
+                                    <th class="py-3.5 px-4">Jatuh Tempo</th>
+                                    <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-pastel-border text-sm">
+                                ${appData.invoices.map(inv => {
+                                    const tenant = appData.tenants.find(t => t.id === inv.tenantId);
+                                    const total = inv.amount + (inv.extra || 0);
+                                    const isPaid = inv.status === 'Lunas';
+                                    const badgeStyle = isPaid ? 'bg-emerald-100 text-emerald-700' : inv.status === 'Terlambat' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
+                                    return `
+                                        <tr class="hover:bg-pastel-bg/50">
+                                            <td class="py-3.5 px-4 font-mono text-xs font-bold text-pastel-deep">${inv.id}</td>
+                                            <td class="py-3.5 px-4">
+                                                <p class="font-bold text-pastel-navy">${tenant ? tenant.name : 'Eks-Penghuni'}</p>
+                                                <p class="text-xs text-slate-500">Kamar ${inv.roomNumber} • ${inv.method || 'Transfer Bank'}</p>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-slate-700 font-medium">${inv.period}</td>
+                                            <td class="py-3.5 px-4 font-extrabold text-pastel-navy">${formatRupiah(total)}</td>
+                                            <td class="py-3.5 px-4 text-xs text-slate-600">${formatDate(inv.dueDate)}</td>
+                                            <td class="py-3.5 px-4">
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStyle}">
+                                                    ${inv.status}
+                                                </span>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-right">
+                                                <div class="flex items-center justify-end gap-1.5">
+                                                    <button onclick="openReceiptModal('${inv.id}')" title="Lihat Invoice / Kuitansi" class="p-2 rounded-xl bg-pastel-soft text-pastel-deep hover:bg-pastel-mid transition-colors">
+                                                        <i class="fas fa-receipt"></i>
+                                                    </button>
+                                                    ${!isPaid ? `
+                                                        <button onclick="sendWhatsAppReminder('${inv.id}')" title="Kirim Pengingat WA" class="p-2 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
+                                                            <i class="fab fa-whatsapp"></i>
+                                                        </button>
+                                                        <button onclick="markInvoicePaid('${inv.id}')" class="px-3 py-1.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-xs font-bold">
+                                                            Lunasi
+                                                        </button>
+                                                    ` : ''}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 5: BUKU KAS & LAPORAN KEUANGAN ---
+        function renderFinanceView() {
+            const totalIncome = appData.invoices.filter(i => i.status === 'Lunas').reduce((s, i) => s + i.amount + (i.extra || 0), 0);
+            const totalExpense = appData.expenses.reduce((s, e) => s + e.amount, 0);
+            const netProfit = totalIncome - totalExpense;
+
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <p class="text-xs font-bold text-slate-400 uppercase">Total Pemasukan Sewa</p>
+                        <h3 class="text-2xl font-extrabold text-emerald-600 mt-2">${formatRupiah(totalIncome)}</h3>
+                        <p class="text-xs text-slate-500 mt-1">Dari invoice sewa berstatus Lunas</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <p class="text-xs font-bold text-slate-400 uppercase">Total Pengeluaran Operasional</p>
+                        <h3 class="text-2xl font-extrabold text-rose-500 mt-2">${formatRupiah(totalExpense)}</h3>
+                        <p class="text-xs text-slate-500 mt-1">${appData.expenses.length} transaksi tercatat</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-pastel-soft to-pastel-mid p-6 rounded-3xl border border-pastel-bright/60 shadow-xs">
+                        <p class="text-xs font-bold text-pastel-deep uppercase">Saldo Kas / Laba Bersih</p>
+                        <h3 class="text-2xl font-extrabold text-pastel-navy mt-2">${formatRupiah(netProfit)}</h3>
+                        <p class="text-xs text-pastel-navy/70 mt-1">Keuntungan bersih ${appData.kosProfile.name}</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-pastel-border shadow-xs p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h3 class="font-extrabold text-pastel-navy text-lg">Rincian Pengeluaran Operasional</h3>
+                            <p class="text-xs text-slate-500">Catat biaya listrik, PDAM, WiFi, kebersihan, perbaikan, dan gaji penjaga</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportFinanceCSV()" class="px-4 py-2.5 rounded-xl bg-pastel-soft hover:bg-pastel-mid text-pastel-navy text-sm font-bold flex items-center gap-2 border border-pastel-border">
+                                <i class="fas fa-file-csv text-pastel-deep"></i> Ekspor CSV
+                            </button>
+                            <button onclick="openModal('modal-expense')" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold shadow-sm flex items-center gap-2">
+                                <i class="fas fa-minus-circle"></i> Catat Pengeluaran
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-pastel-soft/60 border-b border-pastel-border text-xs font-extrabold uppercase text-pastel-navy">
+                                    <th class="py-3 px-4">Tanggal</th>
+                                    <th class="py-3 px-4">Kategori</th>
+                                    <th class="py-3 px-4">Keterangan</th>
+                                    <th class="py-3 px-4 text-right">Nominal</th>
+                                    <th class="py-3 px-4 text-right">Hapus</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-pastel-border text-sm">
+                                ${appData.expenses.map(exp => `
+                                    <tr class="hover:bg-pastel-bg/50">
+                                        <td class="py-3.5 px-4 text-xs text-slate-600">${formatDate(exp.date)}</td>
+                                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-pastel-bg border border-pastel-border text-pastel-navy text-xs font-bold">${exp.category}</span></td>
+                                        <td class="py-3.5 px-4 text-slate-800 font-medium">${exp.desc}</td>
+                                        <td class="py-3.5 px-4 text-right font-extrabold text-rose-500">-${formatRupiah(exp.amount)}</td>
+                                        <td class="py-3.5 px-4 text-right">
+                                            <button onclick="deleteExpense('${exp.id}')" class="text-slate-400 hover:text-rose-500 p-1"><i class="fas fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 6: KELUHAN & PENGUMUMAN (ADMIN) ---
+        function renderComplaintsAndAnnouncementsAdminView() {
+            return `
+                <!-- Papan Pengumuman -->
+                <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs mb-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h3 class="font-extrabold text-pastel-navy text-lg">Papan Pengumuman Kos</h3>
+                            <p class="text-xs text-slate-500">Pengumuman yang diposting akan langsung muncul di Portal Akun Penghuni</p>
+                        </div>
+                        <button onclick="openModal('modal-announcement')" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center gap-2 self-start">
+                            <i class="fas fa-bullhorn"></i> Posting Pengumuman
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${appData.announcements.map(ann => `
+                            <div class="p-4 rounded-2xl bg-pastel-bg/70 border border-pastel-border flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-pastel-mid text-pastel-navy text-[11px] font-bold">${ann.category}</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs text-slate-400">${formatDate(ann.date)}</span>
+                                            <button onclick="deleteAnnouncement('${ann.id}')" class="text-slate-400 hover:text-rose-500 text-xs"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                    <h4 class="font-bold text-pastel-navy text-sm mb-1">${ann.title}</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed">${ann.content}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Tiket Keluhan & Maintenance -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <h3 class="font-extrabold text-pastel-navy text-lg">Tiket Keluhan & Perbaikan Fasilitas</h3>
+                    <button onclick="openComplaintModal()" class="px-4 py-2 rounded-xl bg-white border border-pastel-border hover:bg-pastel-soft text-pastel-navy text-xs font-bold flex items-center gap-2 self-start">
+                        <i class="fas fa-plus"></i> Tambah Tiket Perbaikan
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    ${appData.complaints.map(c => {
+                        const statusColor = c.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : c.status === 'Diproses' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+                        return `
+                            <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start gap-2 mb-3">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-3 py-1 rounded-xl bg-pastel-soft text-pastel-deep font-extrabold text-xs">Kamar ${c.roomNumber}</span>
+                                            <span class="text-xs text-slate-400">${formatDate(c.date)}</span>
+                                        </div>
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${c.status}</span>
+                                    </div>
+                                    <h4 class="font-bold text-pastel-navy text-base mb-1">${c.title}</h4>
+                                    <p class="text-xs text-slate-500 mb-3">Pelapor: <strong class="text-pastel-navy">${c.tenantName}</strong> • Prioritas: <span class="font-bold">${c.priority}</span></p>
+                                    <p class="text-sm text-slate-600 bg-pastel-bg/60 p-3.5 rounded-2xl border border-pastel-border">${c.desc}</p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-pastel-border flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-semibold text-slate-400">Biaya:</span>
+                                        <input type="number" value="${c.cost || 0}" onchange="updateComplaintCost('${c.id}', this.value)" class="w-24 px-2 py-1 text-xs font-bold rounded-lg bg-pastel-bg border border-pastel-border text-pastel-navy" title="Biaya perbaikan (Rp)">
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <button onclick="updateComplaintStatus('${c.id}', 'Menunggu')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.status === 'Menunggu' ? 'bg-rose-500 text-white' : 'bg-pastel-bg text-slate-600 hover:bg-pastel-soft'}">Menunggu</button>
+                                        <button onclick="updateComplaintStatus('${c.id}', 'Diproses')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.status === 'Diproses' ? 'bg-amber-500 text-white' : 'bg-pastel-bg text-slate-600 hover:bg-pastel-soft'}">Diproses</button>
+                                        <button onclick="updateComplaintStatus('${c.id}', 'Selesai')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.status === 'Selesai' ? 'bg-emerald-500 text-white' : 'bg-pastel-bg text-slate-600 hover:bg-pastel-soft'}">Selesai</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // --- VIEW 7: PENGATURAN AKUN & PROFIL KOS (ADMIN) ---
+        function renderAdminSettingsView() {
+            const p = appData.kosProfile;
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Pengaturan Identitas & Rekening Kos</h3>
+                        <form onsubmit="saveAdminProfile(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">Nama Kos *</label>
+                                    <input type="text" id="set-kos-name" value="${p.name}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">Nama Pemilik / Pengelola *</label>
+                                    <input type="text" id="set-owner" value="${p.owner}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">No. WhatsApp Admin (Format 628...) *</label>
+                                    <input type="text" id="set-phone" value="${p.phone}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">No. Tampilan Telepon</label>
+                                    <input type="text" id="set-phone-disp" value="${p.phoneDisplay}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Alamat Lengkap Kos *</label>
+                                <input type="text" id="set-address" value="${p.address}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">Nama WiFi (SSID)</label>
+                                    <input type="text" id="set-wifi-name" value="${p.wifiName}" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">Password WiFi</label>
+                                    <input type="text" id="set-wifi-pass" value="${p.wifiPass}" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Rekening Bank Pembayaran Sewa *</label>
+                                <input type="text" id="set-bank" value="${p.bankInfo}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Info Merchant QRIS</label>
+                                <input type="text" id="set-qris" value="${p.qrisName}" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            </div>
+                            <div class="pt-3 flex justify-end">
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm">
+                                    Simpan Perubahan Profil
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Preview Kartu QRIS & Info -->
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs flex flex-col items-center text-center justify-center">
+                        <div class="w-14 h-14 rounded-2xl bg-pastel-soft text-pastel-deep flex items-center justify-center text-2xl mb-3">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <h4 class="font-extrabold text-pastel-navy text-base">QRIS Pembayaran Kos</h4>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">${p.qrisName}</p>
+                        <!-- SVG QRIS Illustrative Code -->
+                        <div class="p-4 bg-pastel-bg rounded-2xl border border-pastel-border mb-4">
+                            <svg class="w-36 h-36 text-pastel-navy" viewBox="0 0 100 100" fill="currentColor">
+                                <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                                <rect x="17" y="17" width="11" height="11" rx="1"/>
+                                <rect x="65" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                                <rect x="72" y="17" width="11" height="11" rx="1"/>
+                                <rect x="10" y="65" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                                <rect x="17" y="72" width="11" height="11" rx="1"/>
+                                <rect x="45" y="12" width="8" height="8"/><rect x="45" y="26" width="8" height="14"/>
+                                <rect x="12" y="45" width="14" height="8"/><rect x="34" y="45" width="18" height="8"/>
+                                <rect x="60" y="45" width="10" height="10"/><rect x="78" y="45" width="12" height="18"/>
+                                <rect x="45" y="62" width="12" height="12"/><rect x="65" y="70" width="22" height="8"/>
+                                <rect x="45" y="80" width="14" height="10"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-bold text-pastel-deep">${p.bankInfo}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 8: PORTAL PENGHUNI (TENANT HOME) ---
+        function renderTenantHomeView() {
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (!tenant) {
+                return `<div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-500">Belum ada data penghuni aktif. Silakan tambah penghuni di Mode Pengelola.</div>`;
+            }
+            const room = appData.rooms.find(r => r.id === tenant.roomId);
+            const myInvoices = appData.invoices.filter(i => i.tenantId === tenant.id);
+            const unpaid = myInvoices.find(i => i.status !== 'Lunas');
+
+            return `
+                <!-- Pastel Sky Blue Welcome Banner -->
+                <div class="bg-gradient-to-r from-pastel-soft via-pastel-mid/80 to-pastel-bright/70 rounded-3xl p-6 sm:p-8 text-pastel-navy border border-pastel-bright/50 shadow-xs mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-white/80 text-pastel-deep text-xs font-extrabold shadow-2xs">Akun Penghuni Terverifikasi</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold mt-3">Halo, ${tenant.name}!</h2>
+                        <p class="text-pastel-navy/80 text-sm mt-1">Selamat menikmati kenyamanan tinggal di <strong>${appData.kosProfile.name}</strong>.</p>
+                    </div>
+                    <div class="bg-white/90 backdrop-blur-xs border border-white p-4 rounded-2xl min-w-[215px] shadow-xs">
+                        <p class="text-xs text-slate-400 font-semibold">Unit Kamar Anda</p>
+                        <p class="text-2xl font-extrabold text-pastel-deep">Kamar ${room ? room.number : '-'}</p>
+                        <p class="text-xs text-pastel-navy font-semibold mt-0.5">${room ? room.type : '-'} (${room ? room.floor : ''})</p>
+                    </div>
+                </div>
+
+                <!-- Alert Tagihan -->
+                ${unpaid ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-3xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-amber-900">Tagihan Sewa Periode ${unpaid.period} (${unpaid.status})</h4>
+                                <p class="text-xs text-amber-800 mt-0.5">Total tagihan: <strong>${formatRupiah(unpaid.amount + (unpaid.extra || 0))}</strong> • Jatuh tempo: ${formatDate(unpaid.dueDate)}</p>
+                            </div>
+                        </div>
+                        <button onclick="navigateTo('tenant-invoices')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs shrink-0">
+                            Bayar & Konfirmasi
+                        </button>
+                    </div>
+                ` : `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-8 flex items-center gap-3 text-emerald-800 text-sm font-semibold">
+                        <i class="fas fa-check-circle text-emerald-500 text-lg"></i>
+                        <span>Terima kasih! Seluruh tagihan sewa kamar Anda saat ini berstatus <strong>LUNAS</strong>.</span>
+                    </div>
+                `}
+
+                <!-- Detail Kamar & Akses Cepat -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Informasi Sewa & Kontrak</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between py-2 border-b border-pastel-border">
+                                <span class="text-slate-500">Biaya Sewa Bulanan</span>
+                                <span class="font-extrabold text-pastel-navy">${room ? formatRupiah(room.price) : '-'}</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-pastel-border">
+                                <span class="text-slate-500">Durasi & Tanggal Masuk</span>
+                                <span class="font-bold text-pastel-navy">${tenant.duration || 'Bulanan'} (${formatDate(tenant.entryDate)})</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-pastel-border">
+                                <span class="text-slate-500">Uang Deposit Jaminan</span>
+                                <span class="font-bold text-emerald-600">${formatRupiah(tenant.deposit)}</span>
+                            </div>
+                            <div class="pt-2">
+                                <p class="text-xs font-bold text-slate-400 uppercase mb-2">Fasilitas Kamar Anda:</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${room ? room.facilities.map(f => `<span class="px-2.5 py-1 rounded-xl bg-pastel-soft text-pastel-deep text-xs font-bold">${f}</span>`).join('') : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Akses Cepat & WiFi Kos</h3>
+                            <div class="p-4 rounded-2xl bg-pastel-bg border border-pastel-border mb-4">
+                                <p class="text-xs font-extrabold text-pastel-deep uppercase mb-1"><i class="fas fa-wifi mr-1"></i> WiFi ${appData.kosProfile.name}</p>
+                                <p class="text-sm text-pastel-navy">SSID: <strong class="font-mono">${appData.kosProfile.wifiName}</strong></p>
+                                <p class="text-sm text-pastel-navy">Password: <strong class="font-mono text-pastel-deep">${appData.kosProfile.wifiPass}</strong></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="navigateTo('tenant-complaints')" class="p-3.5 rounded-2xl bg-pastel-soft/70 hover:bg-pastel-mid/60 text-pastel-navy text-xs font-bold flex flex-col items-center gap-1.5 transition-colors border border-pastel-border">
+                                <i class="fas fa-tools text-lg text-pastel-deep"></i>
+                                Lapor Kerusakan
+                            </button>
+                            <a href="https://wa.me/${appData.kosProfile.phone}?text=Halo%20Ibu%20${encodeURIComponent(appData.kosProfile.owner)},%20saya%20${encodeURIComponent(tenant.name)}%20dari%20Kamar%20${room ? room.number : ''}" target="_blank" class="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex flex-col items-center gap-1.5 transition-colors border border-emerald-200">
+                                <i class="fab fa-whatsapp text-lg text-emerald-600"></i>
+                                Chat Ibu ${appData.kosProfile.owner.split(' ')[0]}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 9: PORTAL PENGHUNI (TAGIHAN SAYA) ---
+        function renderTenantInvoicesView() {
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (!tenant) return '';
+            const myInvoices = appData.invoices.filter(i => i.tenantId === tenant.id);
+
+            return `
+                <div class="bg-pastel-soft/80 border border-pastel-mid rounded-3xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="font-extrabold text-pastel-navy text-sm mb-1"><i class="fas fa-university text-pastel-deep mr-1.5"></i> Metode Pembayaran Resmi ${appData.kosProfile.name}</h4>
+                        <p class="text-xs text-pastel-navy/80">Transfer Bank: <strong>${appData.kosProfile.bankInfo}</strong></p>
+                        <p class="text-xs text-pastel-navy/80 mt-0.5">QRIS: <strong>${appData.kosProfile.qrisName}</strong></p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    ${myInvoices.map(inv => {
+                        const total = inv.amount + (inv.extra || 0);
+                        const isPaid = inv.status === 'Lunas';
+                        return `
+                            <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <div class="flex items-center gap-2.5 mb-1">
+                                        <span class="font-mono text-xs font-bold text-pastel-deep">${inv.id}</span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${inv.status}</span>
+                                    </div>
+                                    <h4 class="font-extrabold text-pastel-navy text-base">Sewa Kamar ${inv.roomNumber} — Periode ${inv.period}</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Jatuh Tempo: ${formatDate(inv.dueDate)} ${isPaid ? `• Lunas via ${inv.method || 'Transfer'} (${formatDate(inv.paidDate)})` : ''}</p>
+                                </div>
+                                <div class="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-pastel-border">
+                                    <div class="text-left sm:text-right">
+                                        <p class="text-xs text-slate-400">Total Tagihan</p>
+                                        <p class="text-lg font-extrabold text-pastel-navy">${formatRupiah(total)}</p>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button onclick="openReceiptModal('${inv.id}')" class="px-3.5 py-2 rounded-xl bg-pastel-soft hover:bg-pastel-mid text-pastel-navy text-xs font-bold flex items-center gap-1.5">
+                                            <i class="fas fa-receipt"></i> Kuitansi
+                                        </button>
+                                        ${!isPaid ? `
+                                            <a href="https://wa.me/${appData.kosProfile.phone}?text=Halo%20Ibu%20${encodeURIComponent(appData.kosProfile.owner)},%20saya%20${encodeURIComponent(tenant.name)}%20(Kamar%20${inv.roomNumber})%20mengirimkan%20bukti%20pembayaran%20tagihan%20${inv.id}%20sebesar%20${encodeURIComponent(formatRupiah(total))}" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+                                                <i class="fab fa-whatsapp"></i> Konfirmasi Bukti
+                                            </a>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // --- VIEW 10: PORTAL PENGHUNI (KELUHAN SAYA) ---
+        function renderTenantComplaintsView() {
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (!tenant) return '';
+            const room = appData.rooms.find(r => r.id === tenant.roomId);
+            const myComplaints = appData.complaints.filter(c => c.roomNumber === (room ? room.number : ''));
+
+            return `
+                <div class="flex justify-between items-center mb-6">
+                    <p class="text-sm text-slate-600">Daftar laporan fasilitas untuk <strong>Kamar ${room ? room.number : '-'}</strong>.</p>
+                    <button onclick="openComplaintModal('${room ? room.number : ''}')" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center gap-2">
+                        <i class="fas fa-plus"></i> Kirim Laporan Baru
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    ${myComplaints.length === 0 ? `
+                        <div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-400 text-sm">
+                            Belum ada laporan kerusakan yang dikirim dari kamar Anda.
+                        </div>
+                    ` : myComplaints.map(c => {
+                        const statusColor = c.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : c.status === 'Diproses' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+                        return `
+                            <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs text-slate-400">${formatDate(c.date)} • Prioritas: ${c.priority}</span>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${statusColor}">${c.status}</span>
+                                </div>
+                                <h4 class="font-extrabold text-pastel-navy text-base">${c.title}</h4>
+                                <p class="text-sm text-slate-600 mt-1">${c.desc}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // --- VIEW 11: PORTAL PENGHUNI (PENGUMUMAN & TATA TERTIB) ---
+        function renderTenantAnnouncementsView() {
+            const p = appData.kosProfile;
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <h3 class="font-extrabold text-pastel-navy text-lg">Pengumuman Terbaru</h3>
+                        ${appData.announcements.map(ann => `
+                            <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-pastel-soft text-pastel-deep text-xs font-bold">${ann.category}</span>
+                                    <span class="text-xs text-slate-400">${formatDate(ann.date)}</span>
+                                </div>
+                                <h4 class="font-extrabold text-pastel-navy text-base mb-1.5">${ann.title}</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">${ann.content}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs self-start">
+                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4 flex items-center gap-2">
+                            <i class="fas fa-clipboard-check text-pastel-accent"></i> Tata Tertib ${p.name}
+                        </h3>
+                        <ol class="space-y-3">
+                            ${p.rules.map((r, idx) => `
+                                <li class="flex items-start gap-3 text-sm text-slate-700">
+                                    <span class="w-6 h-6 rounded-full bg-pastel-soft text-pastel-deep font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                    <span>${r}</span>
+                                </li>
+                            `).join('')}
+                        </ol>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- VIEW 12: PORTAL PENGHUNI (PROFIL AKUN SAYA) ---
+        function renderTenantProfileView() {
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (!tenant) return '';
+            return `
+                <div class="max-w-2xl bg-white p-6 sm:p-8 rounded-3xl border border-pastel-border shadow-xs">
+                    <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Edit Informasi Akun Penghuni</h3>
+                    <form onsubmit="saveTenantSelfProfile(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Nama Lengkap</label>
+                                <input type="text" value="${tenant.name}" disabled class="w-full rounded-xl bg-pastel-bg border border-pastel-border px-3 py-2 text-sm text-slate-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">NIK / No. KTP</label>
+                                <input type="text" value="${tenant.nik}" disabled class="w-full rounded-xl bg-pastel-bg border border-pastel-border px-3 py-2 text-sm text-slate-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">Nomor WhatsApp Aktif *</label>
+                            <input type="text" id="t-prof-phone" value="${tenant.phone}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">Pekerjaan / Kampus *</label>
+                            <input type="text" id="t-prof-job" value="${tenant.job || ''}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">Kontak Darurat Keluarga *</label>
+                            <input type="text" id="t-prof-emergency" value="${tenant.emergency || ''}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                        </div>
+                        <div class="pt-3 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm">
+                                Simpan Profil Saya
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        // --- 5. CRUD & MODAL ACTIONS ---
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        // Room CRUD
+        function openRoomModal(roomId = null) {
+            document.getElementById('form-room').reset();
+            document.getElementById('room-id').value = '';
+            if (roomId) {
+                const room = appData.rooms.find(r => r.id === roomId);
+                if (room) {
+                    document.getElementById('modal-room-title').textContent = 'Edit Kamar ' + room.number;
+                    document.getElementById('room-id').value = room.id;
+                    document.getElementById('room-number').value = room.number;
+                    document.getElementById('room-floor').value = room.floor;
+                    document.getElementById('room-type').value = room.type;
+                    document.getElementById('room-price').value = room.price;
+                    document.getElementById('room-status').value = room.status;
+                    document.getElementById('room-facilities').value = room.facilities.join(', ');
+                }
+            } else {
+                document.getElementById('modal-room-title').textContent = 'Tambah Unit Kamar Baru';
+            }
+            openModal('modal-room');
+        }
+
+        function saveRoom(e) {
+            e.preventDefault();
+            const id = document.getElementById('room-id').value;
+            const number = document.getElementById('room-number').value.trim();
+            const floor = document.getElementById('room-floor').value;
+            const type = document.getElementById('room-type').value;
+            const price = parseInt(document.getElementById('room-price').value);
+            const status = document.getElementById('room-status').value;
+            const facilitiesRaw = document.getElementById('room-facilities').value;
+            const facilities = facilitiesRaw ? facilitiesRaw.split(',').map(s => s.trim()).filter(Boolean) : ['Kasur', 'Lemari', 'WiFi'];
+
+            if (id) {
+                const idx = appData.rooms.findIndex(r => r.id === id);
+                if (idx !== -1) {
+                    appData.rooms[idx] = { ...appData.rooms[idx], number, floor, type, price, status, facilities };
+                    showToast(`Kamar ${number} berhasil diperbarui!`);
+                }
+            } else {
+                appData.rooms.push({
+                    id: 'r' + Date.now(),
+                    number, floor, type, price, status, facilities
+                });
+                showToast(`Kamar ${number} berhasil ditambahkan!`);
+            }
+            saveData();
+            closeModal('modal-room');
+            renderApp();
+        }
+
+        function deleteRoom(roomId) {
+            const room = appData.rooms.find(r => r.id === roomId);
+            if (!room) return;
+            if (room.status === 'Terisi') {
+                showToast('Tidak dapat menghapus kamar yang sedang terisi penghuni!', 'error');
+                return;
+            }
+            appData.rooms = appData.rooms.filter(r => r.id !== roomId);
+            saveData();
+            showToast(`Kamar ${room.number} telah dihapus.`, 'info');
+            renderApp();
+        }
+
+        // Tenant CRUD
+        function openTenantModalWithRoom(preselectedRoomId = null) {
+            const emptyRooms = appData.rooms.filter(r => r.status === 'Tersedia');
+            if (emptyRooms.length === 0) {
+                showToast('Saat ini semua kamar penuh atau sedang maintenance!', 'error');
+                return;
+            }
+            document.getElementById('form-tenant').reset();
+            document.getElementById('tenant-entry').value = new Date().toISOString().split('T')[0];
+            const select = document.getElementById('tenant-room');
+            select.innerHTML = emptyRooms.map(r => `<option value="${r.id}" ${r.id === preselectedRoomId ? 'selected' : ''}>Kamar ${r.number} (${r.type} - ${formatRupiah(r.price)})</option>`).join('');
+            openModal('modal-tenant');
+        }
+
+        function saveTenant(e) {
+            e.preventDefault();
+            const name = document.getElementById('tenant-name').value.trim();
+            let phone = document.getElementById('tenant-phone').value.trim().replace(/[^0-9]/g, '');
+            if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+            const nik = document.getElementById('tenant-nik').value.trim();
+            const roomId = document.getElementById('tenant-room').value;
+            const entryDate = document.getElementById('tenant-entry').value;
+            const duration = document.getElementById('tenant-duration').value;
+            const deposit = parseInt(document.getElementById('tenant-deposit').value) || 0;
+            const job = document.getElementById('tenant-job').value.trim();
+            const emergency = document.getElementById('tenant-emergency').value.trim();
+
+            const newTenantId = 't' + Date.now();
+            appData.tenants.push({ id: newTenantId, name, phone, nik, roomId, entryDate, duration, deposit, job, emergency });
+
+            const room = appData.rooms.find(r => r.id === roomId);
+            if (room) {
+                room.status = 'Terisi';
+                appData.invoices.unshift({
+                    id: 'INV-' + Math.floor(100000 + Math.random() * 900000),
+                    tenantId: newTenantId,
+                    roomNumber: room.number,
+                    period: 'Sewa Awal (' + formatDate(entryDate) + ')',
+                    amount: room.price,
+                    extra: 0,
+                    dueDate: entryDate,
+                    status: 'Belum Lunas',
+                    method: 'Transfer Bank',
+                    paidDate: null
+                });
+            }
+
+            saveData();
+            closeModal('modal-tenant');
+            showToast(`Check-In berhasil! ${name} menempati Kamar ${room ? room.number : ''}.`);
+            renderApp();
+        }
+
+        function checkoutTenant(tenantId) {
+            const tenant = appData.tenants.find(t => t.id === tenantId);
+            if (!tenant) return;
+            const room = appData.rooms.find(r => r.id === tenant.roomId);
+            if (room) {
+                room.status = 'Tersedia';
+            }
+            appData.tenants = appData.tenants.filter(t => t.id !== tenantId);
+            saveData();
+            showToast(`${tenant.name} telah Check-Out (Deposit ${formatRupiah(tenant.deposit)} dikembalikan). Kamar ${room ? room.number : ''} kini Tersedia.`, 'info');
+            renderApp();
+        }
+
+        // Invoice Actions (Satuan & Massal)
+        function openInvoiceModal() {
+            if (appData.tenants.length === 0) {
+                showToast('Belum ada penghuni aktif untuk ditagih!', 'error');
+                return;
+            }
+            document.getElementById('form-invoice').reset();
+            const select = document.getElementById('invoice-tenant');
+            select.innerHTML = `<option value="ALL_TENANTS">⚡ SELURUH PENGHUNI AKTIF (${appData.tenants.length} Kamar - Tagihan Massal)</option>` + 
+                appData.tenants.map(t => {
+                    const room = appData.rooms.find(r => r.id === t.roomId);
+                    return `<option value="${t.id}" data-price="${room ? room.price : 0}">${t.name} - Kamar ${room ? room.number : '-'}</option>`;
+                }).join('');
+            document.getElementById('invoice-due').value = new Date().toISOString().split('T')[0];
+            autoFillInvoiceAmount();
+            openModal('modal-invoice');
+        }
+
+        function autoFillInvoiceAmount() {
+            const select = document.getElementById('invoice-tenant');
+            const amountBox = document.getElementById('single-invoice-amounts');
+            if (select.value === 'ALL_TENANTS') {
+                amountBox.classList.add('hidden');
+            } else {
+                amountBox.classList.remove('hidden');
+                const selectedOption = select.options[select.selectedIndex];
+                if (selectedOption) {
+                    document.getElementById('invoice-amount').value = selectedOption.getAttribute('data-price') || 0;
+                }
+            }
+        }
+
+        function saveInvoice(e) {
+            e.preventDefault();
+            const target = document.getElementById('invoice-tenant').value;
+            const period = document.getElementById('invoice-period').value.trim();
+            const dueDate = document.getElementById('invoice-due').value;
+            const status = document.getElementById('invoice-status').value;
+            const method = document.getElementById('invoice-method').value;
+            const paidDate = status === 'Lunas' ? new Date().toISOString().split('T')[0] : null;
+
+            if (target === 'ALL_TENANTS') {
+                appData.tenants.forEach((t, idx) => {
+                    const room = appData.rooms.find(r => r.id === t.roomId);
+                    appData.invoices.unshift({
+                        id: 'INV-' + (Math.floor(100000 + Math.random() * 899999) + idx),
+                        tenantId: t.id,
+                        roomNumber: room ? room.number : '-',
+                        period,
+                        amount: room ? room.price : 0,
+                        extra: 0,
+                        dueDate,
+                        status,
+                        method,
+                        paidDate
+                    });
+                });
+                showToast(`${appData.tenants.length} tagihan massal periode ${period} berhasil diterbitkan!`);
+            } else {
+                const tenant = appData.tenants.find(t => t.id === target);
+                const room = appData.rooms.find(r => r.id === tenant?.roomId);
+                const amount = parseInt(document.getElementById('invoice-amount').value) || 0;
+                const extra = parseInt(document.getElementById('invoice-extra').value) || 0;
+
+                appData.invoices.unshift({
+                    id: 'INV-' + Math.floor(100000 + Math.random() * 900000),
+                    tenantId: target,
+                    roomNumber: room ? room.number : '-',
+                    period,
+                    amount,
+                    extra,
+                    dueDate,
+                    status,
+                    method,
+                    paidDate
+                });
+                showToast('Tagihan baru berhasil diterbitkan!');
+            }
+
+            saveData();
+            closeModal('modal-invoice');
+            renderApp();
+        }
+
+        function markInvoicePaid(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            if (inv) {
+                inv.status = 'Lunas';
+                inv.paidDate = new Date().toISOString().split('T')[0];
+                saveData();
+                showToast(`Tagihan ${inv.id} telah ditandai LUNAS!`);
+                renderApp();
+            }
+        }
+
+        function sendWhatsAppReminder(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            const tenant = appData.tenants.find(t => t.id === inv?.tenantId);
+            if (!inv || !tenant) return;
+            const total = formatRupiah(inv.amount + (inv.extra || 0));
+            const msg = `Halo ${tenant.name}, pengingat ramah dari *${appData.kosProfile.name}*.\n\nTagihan sewa Kamar *${inv.roomNumber}* untuk periode *${inv.period}* sebesar *${total}* jatuh tempo pada ${formatDate(inv.dueDate)}.\n\nPembayaran dapat melalui:\n• ${appData.kosProfile.bankInfo}\n• ${appData.kosProfile.qrisName}\n\nTerima kasih!`;
+            window.open(`https://wa.me/${tenant.phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function openReceiptModal(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            if (!inv) return;
+            const tenant = appData.tenants.find(t => t.id === inv.tenantId);
+
+            document.getElementById('rec-kos-name').textContent = appData.kosProfile.name.toUpperCase();
+            document.getElementById('rec-kos-address').textContent = appData.kosProfile.address;
+            document.getElementById('rec-kos-phone').textContent = 'WA Pengelola: ' + appData.kosProfile.phoneDisplay;
+            document.getElementById('rec-owner').textContent = appData.kosProfile.owner;
+
+            const badge = document.getElementById('rec-badge');
+            badge.textContent = inv.status.toUpperCase();
+            badge.className = inv.status === 'Lunas' 
+                ? 'inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 uppercase tracking-wider' 
+                : 'inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 uppercase tracking-wider';
+
+            document.getElementById('rec-id').textContent = '#' + inv.id;
+            document.getElementById('rec-tenant').textContent = tenant ? tenant.name : 'Penghuni Kos';
+            document.getElementById('rec-room').textContent = 'Kamar ' + inv.roomNumber;
+            document.getElementById('rec-period').textContent = inv.period;
+            document.getElementById('rec-date').textContent = `${formatDate(inv.paidDate || inv.dueDate)} (${inv.method || 'Transfer'})`;
+            document.getElementById('rec-base').textContent = formatRupiah(inv.amount);
+            document.getElementById('rec-extra').textContent = formatRupiah(inv.extra || 0);
+            document.getElementById('rec-total').textContent = formatRupiah(inv.amount + (inv.extra || 0));
+
+            openModal('modal-receipt');
+        }
+
+        // Expense & CSV Export Actions
+        function saveExpense(e) {
+            e.preventDefault();
+            const category = document.getElementById('exp-category').value;
+            const desc = document.getElementById('exp-desc').value.trim();
+            const amount = parseInt(document.getElementById('exp-amount').value);
+            const date = document.getElementById('exp-date').value;
+
+            appData.expenses.unshift({
+                id: 'e' + Date.now(),
+                category, desc, amount, date
+            });
+            saveData();
+            closeModal('modal-expense');
+            document.getElementById('form-expense').reset();
+            showToast('Pengeluaran operasional berhasil dicatat!');
+            renderApp();
+        }
+
+        function deleteExpense(expId) {
+            appData.expenses = appData.expenses.filter(e => e.id !== expId);
+            saveData();
+            showToast('Catatan pengeluaran dihapus.', 'info');
+            renderApp();
+        }
+
+        function exportFinanceCSV() {
+            let csv = "Tipe,Tanggal,Kategori/Kamar,Keterangan,Nominal (Rp)\n";
+            appData.invoices.filter(i => i.status === 'Lunas').forEach(inv => {
+                csv += `Pemasukan,${inv.paidDate || inv.dueDate},Kamar ${inv.roomNumber},"Sewa ${inv.period}",${inv.amount + (inv.extra || 0)}\n`;
+            });
+            appData.expenses.forEach(exp => {
+                csv += `Pengeluaran,${exp.date},"${exp.category}","${exp.desc}",-${exp.amount}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Laporan_Keuangan_${appData.kosProfile.name.replace(/\s+/g, '_')}.csv`;
+            link.click();
+            showToast('Laporan Keuangan berhasil diekspor ke CSV!');
+        }
+
+        // Complaint & Announcement Actions
+        function openComplaintModal(preselectedRoomNum = null) {
+            document.getElementById('form-complaint').reset();
+            const select = document.getElementById('comp-room');
+            select.innerHTML = appData.rooms.map(r => `<option value="${r.number}" ${r.number === preselectedRoomNum ? 'selected' : ''}>Kamar ${r.number}</option>`).join('');
+            openModal('modal-complaint');
+        }
+
+        function saveComplaint(e) {
+            e.preventDefault();
+            const roomNumber = document.getElementById('comp-room').value;
+            const title = document.getElementById('comp-title').value.trim();
+            const desc = document.getElementById('comp-desc').value.trim();
+            const priority = document.getElementById('comp-priority').value;
+
+            const room = appData.rooms.find(r => r.number === roomNumber);
+            const tenant = appData.tenants.find(t => t.roomId === room?.id);
+
+            appData.complaints.unshift({
+                id: 'c' + Date.now(),
+                roomNumber,
+                tenantName: tenant ? tenant.name : `Pengelola (${appData.kosProfile.owner})`,
+                title,
+                desc,
+                priority,
+                status: 'Menunggu',
+                cost: 0,
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            saveData();
+            closeModal('modal-complaint');
+            showToast('Tiket keluhan berhasil dikirim!');
+            renderApp();
+        }
+
+        function updateComplaintStatus(compId, newStatus) {
+            const comp = appData.complaints.find(c => c.id === compId);
+            if (comp) {
+                comp.status = newStatus;
+                saveData();
+                showToast(`Status tiket diperbarui menjadi "${newStatus}"`);
+                renderApp();
+            }
+        }
+
+        function updateComplaintCost(compId, costVal) {
+            const comp = appData.complaints.find(c => c.id === compId);
+            if (comp) {
+                comp.cost = parseInt(costVal) || 0;
+                saveData();
+                showToast('Biaya perbaikan disimpan.');
+            }
+        }
+
+        function saveAnnouncement(e) {
+            e.preventDefault();
+            const title = document.getElementById('ann-title').value.trim();
+            const category = document.getElementById('ann-category').value;
+            const content = document.getElementById('ann-content').value.trim();
+
+            appData.announcements.unshift({
+                id: 'a' + Date.now(),
+                title,
+                category,
+                content,
+                date: new Date().toISOString().split('T')[0]
+            });
+            saveData();
+            closeModal('modal-announcement');
+            document.getElementById('form-announcement').reset();
+            showToast('Pengumuman baru berhasil diterbitkan!');
+            renderApp();
+        }
+
+        function deleteAnnouncement(annId) {
+            appData.announcements = appData.announcements.filter(a => a.id !== annId);
+            saveData();
+            showToast('Pengumuman dihapus.', 'info');
+            renderApp();
+        }
+
+        // Settings & Profile Save
+        function saveAdminProfile(e) {
+            e.preventDefault();
+            appData.kosProfile.name = document.getElementById('set-kos-name').value.trim();
+            appData.kosProfile.owner = document.getElementById('set-owner').value.trim();
+            appData.kosProfile.phone = document.getElementById('set-phone').value.trim();
+            appData.kosProfile.phoneDisplay = document.getElementById('set-phone-disp').value.trim();
+            appData.kosProfile.address = document.getElementById('set-address').value.trim();
+            appData.kosProfile.wifiName = document.getElementById('set-wifi-name').value.trim();
+            appData.kosProfile.wifiPass = document.getElementById('set-wifi-pass').value.trim();
+            appData.kosProfile.bankInfo = document.getElementById('set-bank').value.trim();
+            appData.kosProfile.qrisName = document.getElementById('set-qris').value.trim();
+
+            saveData();
+            document.getElementById('sidebar-user-name').textContent = appData.kosProfile.owner;
+            showToast('Pengaturan Profil Kos Hasti Zulfa berhasil disimpan!');
+            renderApp();
+        }
+
+        function saveTenantSelfProfile(e) {
+            e.preventDefault();
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (tenant) {
+                tenant.phone = document.getElementById('t-prof-phone').value.trim();
+                tenant.job = document.getElementById('t-prof-job').value.trim();
+                tenant.emergency = document.getElementById('t-prof-emergency').value.trim();
+                saveData();
+                showToast('Profil akun penghuni berhasil diperbarui!');
+                renderApp();
+            }
+        }
+
+        // --- INITIALIZE APP ---
+        window.onload = function () {
+            document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+            renderApp();
+        };
+    </script>
+</body>
+</html>
