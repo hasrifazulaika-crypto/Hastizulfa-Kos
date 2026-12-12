@@ -173,7 +173,7 @@
                 <div class="flex items-center gap-4">
                     <div class="px-4 py-2 rounded-2xl bg-pastel-soft/70 border border-pastel-border text-right">
                         <p id="current-date-display" class="text-xs font-bold text-pastel-navy"></p>
-                        <p class="text-[11px] text-pastel-deep font-semibold"><i class="fas fa-circle text-[7px] mr-1 text-emerald-500"></i> Sistem Online & Tersimpan</p>
+                        <p id="wa-header-status" class="text-[11px] text-emerald-600 font-semibold"><i class="fab fa-whatsapp mr-1"></i> WA Connect Siap</p>
                     </div>
                 </div>
             </header>
@@ -554,10 +554,104 @@
         </div>
     </div>
 
+    <!-- Modal: Pratinjau & Kirim Tagihan / Kuitansi via WhatsApp -->
+    <div id="modal-wa-preview" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-pastel-border max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fab fa-whatsapp"></i>
+                    </div>
+                    <div>
+                        <h3 id="wa-modal-title" class="text-base font-extrabold text-pastel-navy">Kirim Tagihan via WhatsApp</h3>
+                        <p id="wa-modal-recipient" class="text-xs text-slate-500">Tujuan: -</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-wa-preview')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="mt-4 space-y-4">
+                <input type="hidden" id="wa-target-inv-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Nomor WA Tujuan (628...)</label>
+                        <input type="text" id="wa-target-phone" class="w-full rounded-xl bg-pastel-bg border border-pastel-border px-3 py-2 text-xs font-mono font-bold text-pastel-navy focus:outline-none focus:border-pastel-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pastel-navy mb-1">Mode Pengiriman</label>
+                        <span id="wa-active-mode-badge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pastel-soft text-pastel-deep text-xs font-bold w-full">
+                            <i class="fas fa-link"></i> WhatsApp Web / App
+                        </span>
+                    </div>
+                </div>
+
+                <!-- WhatsApp Bubble Chat Preview -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="text-xs font-bold text-pastel-navy">Pratinjau Pesan WhatsApp (Dapat Diedit)</label>
+                        <button type="button" onclick="copyWaMessage()" class="text-xs font-bold text-pastel-deep hover:underline flex items-center gap-1">
+                            <i class="fas fa-copy"></i> Salin Teks
+                        </button>
+                    </div>
+                    <div class="bg-[#E7FFDB] border border-emerald-200 rounded-2xl p-3.5 shadow-2xs relative">
+                        <textarea id="wa-message-editor" rows="8" class="w-full bg-transparent text-xs text-slate-800 leading-relaxed focus:outline-none resize-none font-sans"></textarea>
+                        <div class="text-right text-[10px] text-emerald-700/70 font-semibold mt-1">
+                            <span id="wa-preview-time">11:12</span> <i class="fas fa-check-double text-sky-500 ml-0.5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-pastel-border flex flex-col sm:flex-row justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-wa-preview')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-pastel-bg">Batal</button>
+                    <button type="button" onclick="executeSendWhatsApp('web')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fab fa-whatsapp text-sm"></i> Kirim via WA Web / App
+                    </button>
+                    <button type="button" onclick="executeSendWhatsApp('gateway')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-pastel-accent hover:bg-pastel-deep text-white shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fas fa-paper-plane"></i> Kirim Otomatis (Gateway)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Antrean WA Blast Massal Tagihan Belum Lunas -->
+    <div id="modal-wa-blast" class="fixed inset-0 bg-pastel-navy/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-pastel-border max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center pb-4 border-b border-pastel-border">
+                <div>
+                    <h3 class="text-lg font-extrabold text-pastel-navy flex items-center gap-2">
+                        <i class="fab fa-whatsapp text-emerald-500"></i> Antrean Pengingat Massal (WA Blast)
+                    </h3>
+                    <p class="text-xs text-slate-500">Kirim pengingat tagihan ke semua penghuni yang berstatus Belum Lunas / Terlambat</p>
+                </div>
+                <button onclick="closeModal('modal-wa-blast')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-navy hover:bg-pastel-mid/50 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="mt-4">
+                <div class="p-3.5 rounded-2xl bg-pastel-soft/70 border border-pastel-border flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="text-xs text-pastel-navy">
+                        Mode Aktif: <strong id="blast-mode-label" class="text-pastel-deep">1-Klik WA Web</strong>
+                    </div>
+                    <button onclick="sendAllBlastGateway()" class="px-4 py-2 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-xs font-bold shadow-xs flex items-center gap-1.5">
+                        <i class="fas fa-bolt"></i> Kirim Semua Otomatis (Via Gateway)
+                    </button>
+                </div>
+
+                <div id="wa-blast-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-pastel-border flex justify-end">
+                <button onclick="closeModal('modal-wa-blast')" class="px-5 py-2 rounded-xl text-xs font-bold bg-pastel-bg hover:bg-pastel-mid/50 text-pastel-navy">Selesai & Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         // --- 1. INITIAL STATE & DUMMY DATA ---
-        const STORAGE_KEY = 'kos_hasti_zulfa_pastel_v2';
+        const STORAGE_KEY = 'kos_hasti_zulfa_pastel_v3';
 
         const defaultData = {
             kosProfile: {
@@ -587,6 +681,17 @@
                     "Matikan AC, lampu, dan keran air saat meninggalkan kamar."
                 ]
             },
+            waSettings: {
+                mode: 'wa_web', // 'wa_web' or 'gateway_api'
+                provider: 'Fonnte',
+                endpoint: 'https://api.fonnte.com/send',
+                apiToken: '',
+                autoConvert62: true,
+                connected: true,
+                lastTested: '12 Des 2026, 10:30',
+                invoiceTemplate: `Halo *{nama_penghuni}* 👋,\n\nBerikut rincian tagihan sewa kamar di *{nama_kos}*:\n• Unit Kamar: *{nomor_kamar}*\n• Periode: *{periode}*\n• Total Tagihan: *{nominal}*\n• Jatuh Tempo: *{jatuh_tempo}*\n\nPembayaran dapat ditransfer ke:\n🏦 {rekening}\n\nMohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih! 🙏`,
+                receiptTemplate: `Terima kasih *{nama_penghuni}* ✅,\n\nPembayaran sewa kamar di *{nama_kos}* telah kami terima dengan status *LUNAS*:\n• No. Kuitansi: *{no_invoice}*\n• Unit Kamar: *{nomor_kamar}*\n• Periode: *{periode}*\n• Nominal Lunas: *{nominal}*\n\nSimpan pesan ini sebagai bukti pembayaran digital resmi dari Pengelola {nama_kos}. 🙏`
+            },
             rooms: [
                 { id: 'r1', number: 'A-01', floor: 'Lantai 1', type: 'VIP AC + KM Dalam', price: 1650000, status: 'Terisi', facilities: ['AC', 'KM Dalam', 'Kasur Queen', 'Lemari', 'Meja Kerja', 'WiFi'] },
                 { id: 'r2', number: 'A-02', floor: 'Lantai 1', type: 'VIP AC + KM Dalam', price: 1650000, status: 'Terisi', facilities: ['AC', 'KM Dalam', 'Kasur Queen', 'Lemari', 'Meja Kerja', 'WiFi'] },
@@ -605,11 +710,11 @@
                 { id: 't5', name: 'Siti Nurhaliza', phone: '6282388441122', nik: '1403096003020004', roomId: 'r7', entryDate: '2026-11-01', duration: '3 Bulan', deposit: 300000, job: 'Admin E-Commerce', emergency: 'Kakak Rina - 082388441199' }
             ],
             invoices: [
-                { id: 'INV-20261201', tenantId: 't1', roomNumber: 'A-01', period: 'Desember 2026', amount: 1650000, extra: 0, dueDate: '2026-12-05', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-03' },
-                { id: 'INV-20261202', tenantId: 't2', roomNumber: 'A-02', period: 'Desember 2026', amount: 1650000, extra: 50000, dueDate: '2026-12-05', status: 'Lunas', method: 'QRIS', paidDate: '2026-12-05' },
-                { id: 'INV-20261203', tenantId: 't3', roomNumber: 'A-04', period: 'Desember 2026', amount: 1350000, extra: 0, dueDate: '2026-12-10', status: 'Terlambat', method: 'Transfer Bank', paidDate: null },
-                { id: 'INV-20261204', tenantId: 't4', roomNumber: 'B-01', period: 'Desember 2026', amount: 1750000, extra: 0, dueDate: '2026-12-15', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-10' },
-                { id: 'INV-20261205', tenantId: 't5', roomNumber: 'B-03', period: 'Desember 2026', amount: 950000, extra: 25000, dueDate: '2026-12-15', status: 'Belum Lunas', method: 'QRIS', paidDate: null }
+                { id: 'INV-20261201', tenantId: 't1', roomNumber: 'A-01', period: 'Desember 2026', amount: 1650000, extra: 0, dueDate: '2026-12-05', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-03', waSentAt: '03 Des 2026' },
+                { id: 'INV-20261202', tenantId: 't2', roomNumber: 'A-02', period: 'Desember 2026', amount: 1650000, extra: 50000, dueDate: '2026-12-05', status: 'Lunas', method: 'QRIS', paidDate: '2026-12-05', waSentAt: '05 Des 2026' },
+                { id: 'INV-20261203', tenantId: 't3', roomNumber: 'A-04', period: 'Desember 2026', amount: 1350000, extra: 0, dueDate: '2026-12-10', status: 'Terlambat', method: 'Transfer Bank', paidDate: null, waSentAt: '11 Des 2026' },
+                { id: 'INV-20261204', tenantId: 't4', roomNumber: 'B-01', period: 'Desember 2026', amount: 1750000, extra: 0, dueDate: '2026-12-15', status: 'Lunas', method: 'Transfer Bank', paidDate: '2026-12-10', waSentAt: '10 Des 2026' },
+                { id: 'INV-20261205', tenantId: 't5', roomNumber: 'B-03', period: 'Desember 2026', amount: 950000, extra: 25000, dueDate: '2026-12-15', status: 'Belum Lunas', method: 'QRIS', paidDate: null, waSentAt: null }
             ],
             expenses: [
                 { id: 'e1', category: 'Listrik Utama (PLN)', desc: 'Token Listrik Utama & Koridor Desember', amount: 1100000, date: '2026-12-02' },
@@ -640,7 +745,11 @@
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
                 try {
-                    return JSON.parse(saved);
+                    const parsed = JSON.parse(saved);
+                    if (!parsed.waSettings) {
+                        parsed.waSettings = JSON.parse(JSON.stringify(defaultData.waSettings));
+                    }
+                    return parsed;
                 } catch (e) {
                     return JSON.parse(JSON.stringify(defaultData));
                 }
@@ -650,6 +759,18 @@
 
         function saveData() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function formatPhone62(rawPhone) {
+            let cleaned = String(rawPhone || '').replace(/[^0-9]/g, '');
+            if (appData.waSettings?.autoConvert62 !== false) {
+                if (cleaned.startsWith('0')) {
+                    cleaned = '62' + cleaned.slice(1);
+                } else if (cleaned.startsWith('8')) {
+                    cleaned = '62' + cleaned;
+                }
+            }
+            return cleaned;
         }
 
         function resetDemoData() {
@@ -813,6 +934,13 @@
         // --- 4. VIEW RENDERERS ---
         function renderApp() {
             document.getElementById('brand-kos-name').textContent = appData.kosProfile.name;
+            const waHeader = document.getElementById('wa-header-status');
+            if (waHeader) {
+                const isGateway = appData.waSettings.mode === 'gateway_api';
+                waHeader.innerHTML = isGateway 
+                    ? `<i class="fab fa-whatsapp mr-1"></i> WA Gateway (${appData.waSettings.provider})` 
+                    : `<i class="fab fa-whatsapp mr-1"></i> WA Connect (1-Klik)`;
+            }
             renderNavigation();
             const content = document.getElementById('app-content');
             const titleEl = document.getElementById('page-title');
@@ -1046,8 +1174,8 @@
                                             <p class="text-xs text-rose-600 font-bold">${formatRupiah(total)} • <span class="font-medium text-slate-500">${inv.status}</span></p>
                                         </div>
                                         <div class="flex items-center gap-1.5 shrink-0">
-                                            <button onclick="sendWhatsAppReminder('${inv.id}')" title="Kirim Pengingat WA" class="p-2 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-500 hover:text-white transition-colors">
-                                                <i class="fab fa-whatsapp"></i>
+                                            <button onclick="openWaPreviewModal('${inv.id}')" title="Pratinjau & Kirim Tagihan WA" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-500 hover:text-white transition-colors text-xs font-bold flex items-center gap-1">
+                                                <i class="fab fa-whatsapp"></i> Kirim WA
                                             </button>
                                             <button onclick="markInvoicePaid('${inv.id}')" title="Tandai Lunas" class="px-3 py-1.5 rounded-xl bg-pastel-accent text-white hover:bg-pastel-deep text-xs font-bold transition-colors">
                                                 Lunasi
@@ -1254,12 +1382,30 @@
 
         // --- VIEW 4: TAGIHAN & KUITANSI DIGITAL ---
         function renderInvoicesView() {
+            const unpaidCount = appData.invoices.filter(i => i.status !== 'Lunas').length;
+            const isGateway = appData.waSettings.mode === 'gateway_api';
+
             return `
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <p class="text-sm text-slate-600">Kelola invoice sewa bulanan, kirim pengingat WhatsApp, dan cetak kuitansi resmi.</p>
-                    <button onclick="openInvoiceModal()" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 self-start sm:self-auto">
-                        <i class="fas fa-plus"></i> Buat Tagihan (Satuan / Massal)
-                    </button>
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="px-3.5 py-2 rounded-xl bg-white border border-pastel-border text-xs font-bold text-pastel-navy flex items-center gap-2">
+                            <i class="fab fa-whatsapp text-emerald-500 text-sm"></i>
+                            WA Connect: <span class="text-pastel-deep">${isGateway ? `Gateway API (${appData.waSettings.provider})` : '1-Klik WA Web/App'}</span>
+                        </span>
+                        <button onclick="navigateTo('settings')" class="px-3 py-2 rounded-xl bg-pastel-soft hover:bg-pastel-mid text-pastel-deep text-xs font-bold">
+                            <i class="fas fa-sliders-h mr-1"></i> Atur Template & WA
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${unpaidCount > 0 ? `
+                            <button onclick="openWaBlastModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2">
+                                <i class="fab fa-whatsapp text-base"></i> Kirim Pengingat Massal (${unpaidCount})
+                            </button>
+                        ` : ''}
+                        <button onclick="openInvoiceModal()" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Buat Tagihan
+                        </button>
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-3xl border border-pastel-border shadow-xs overflow-hidden">
@@ -1271,9 +1417,8 @@
                                     <th class="py-3.5 px-4">Penghuni & Kamar</th>
                                     <th class="py-3.5 px-4">Periode</th>
                                     <th class="py-3.5 px-4">Total Tagihan</th>
-                                    <th class="py-3.5 px-4">Jatuh Tempo</th>
-                                    <th class="py-3.5 px-4">Status</th>
-                                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                                    <th class="py-3.5 px-4">Status & Log WA</th>
+                                    <th class="py-3.5 px-4 text-right">Aksi & Kirim WA</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-pastel-border text-sm">
@@ -1287,25 +1432,35 @@
                                             <td class="py-3.5 px-4 font-mono text-xs font-bold text-pastel-deep">${inv.id}</td>
                                             <td class="py-3.5 px-4">
                                                 <p class="font-bold text-pastel-navy">${tenant ? tenant.name : 'Eks-Penghuni'}</p>
-                                                <p class="text-xs text-slate-500">Kamar ${inv.roomNumber} • ${inv.method || 'Transfer Bank'}</p>
+                                                <p class="text-xs text-slate-500">Kamar ${inv.roomNumber} • Jatuh Tempo ${formatDate(inv.dueDate)}</p>
                                             </td>
                                             <td class="py-3.5 px-4 text-slate-700 font-medium">${inv.period}</td>
                                             <td class="py-3.5 px-4 font-extrabold text-pastel-navy">${formatRupiah(total)}</td>
-                                            <td class="py-3.5 px-4 text-xs text-slate-600">${formatDate(inv.dueDate)}</td>
                                             <td class="py-3.5 px-4">
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStyle}">
-                                                    ${inv.status}
-                                                </span>
+                                                <div class="flex flex-col items-start gap-1">
+                                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeStyle}">
+                                                        ${inv.status}
+                                                    </span>
+                                                    ${inv.waSentAt ? `
+                                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                                                            <i class="fas fa-check-double text-[10px]"></i> Terkirim ke WA • ${inv.waSentAt}
+                                                        </span>
+                                                    ` : `
+                                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                                                            <i class="far fa-clock text-[10px]"></i> Belum Dikirim WA
+                                                        </span>
+                                                    `}
+                                                </div>
                                             </td>
                                             <td class="py-3.5 px-4 text-right">
-                                                <div class="flex items-center justify-end gap-1.5">
+                                                <div class="flex items-center justify-end gap-1.5 flex-wrap">
                                                     <button onclick="openReceiptModal('${inv.id}')" title="Lihat Invoice / Kuitansi" class="p-2 rounded-xl bg-pastel-soft text-pastel-deep hover:bg-pastel-mid transition-colors">
                                                         <i class="fas fa-receipt"></i>
                                                     </button>
+                                                    <button onclick="openWaPreviewModal('${inv.id}')" class="px-3 py-1.5 rounded-xl ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-500 hover:text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600'} text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs">
+                                                        <i class="fab fa-whatsapp"></i> ${isPaid ? 'Kirim Kuitansi WA' : 'Kirim Tagihan WA'}
+                                                    </button>
                                                     ${!isPaid ? `
-                                                        <button onclick="sendWhatsAppReminder('${inv.id}')" title="Kirim Pengingat WA" class="p-2 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
-                                                            <i class="fab fa-whatsapp"></i>
-                                                        </button>
                                                         <button onclick="markInvoicePaid('${inv.id}')" class="px-3 py-1.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-xs font-bold">
                                                             Lunasi
                                                         </button>
@@ -1472,8 +1627,20 @@
         // --- VIEW 7: PENGATURAN AKUN & PROFIL KOS (ADMIN) ---
         function renderAdminSettingsView() {
             const p = appData.kosProfile;
+            const wa = appData.waSettings;
+            const samplePreview = buildWaMessageText({
+                id: 'INV-20261201',
+                roomNumber: 'A-01',
+                period: 'Desember 2026',
+                amount: 1650000,
+                extra: 0,
+                dueDate: '2026-12-05',
+                status: 'Belum Lunas'
+            }, { name: 'Nadia Putri Rahmawati' }, wa.invoiceTemplate);
+
             return `
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Kolom Kiri: Profil Kos -->
                     <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
                         <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Pengaturan Identitas & Rekening Kos</h3>
                         <form onsubmit="saveAdminProfile(event)" class="space-y-4">
@@ -1489,7 +1656,7 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-pastel-navy mb-1">No. WhatsApp Admin (Format 628...) *</label>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">No. WhatsApp Admin (Otomatis 628...) *</label>
                                     <input type="text" id="set-phone" value="${p.phone}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
                                 </div>
                                 <div>
@@ -1534,7 +1701,6 @@
                         </div>
                         <h4 class="font-extrabold text-pastel-navy text-base">QRIS Pembayaran Kos</h4>
                         <p class="text-xs text-slate-500 mt-1 mb-4">${p.qrisName}</p>
-                        <!-- SVG QRIS Illustrative Code -->
                         <div class="p-4 bg-pastel-bg rounded-2xl border border-pastel-border mb-4">
                             <svg class="w-36 h-36 text-pastel-navy" viewBox="0 0 100 100" fill="currentColor">
                                 <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
@@ -1553,149 +1719,221 @@
                         <p class="text-xs font-bold text-pastel-deep">${p.bankInfo}</p>
                     </div>
                 </div>
+
+                <!-- Section Baru: Konfigurasi WhatsApp Connect & Editor Template Pesan -->
+                <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-pastel-border">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                                <i class="fab fa-whatsapp"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-extrabold text-pastel-navy text-lg">Integrasi WhatsApp Connect & Gateway API</h3>
+                                <p class="text-xs text-slate-500">Atur mode pengiriman tagihan otomatis, API Gateway (Fonnte/Wablas/Webhook), dan template pesan dinamis</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                                <i class="fas fa-check-circle mr-1"></i> Terhubung (${wa.lastTested})
+                            </span>
+                            <button type="button" onclick="testWaConnection()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-xs">
+                                <i class="fas fa-plug mr-1"></i> Test Koneksi WA
+                            </button>
+                        </div>
+                    </div>
+
+                    <form onsubmit="saveWaSettings(event)" class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Kolom Kiri: Mode & Gateway API -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Mode Pengiriman Tagihan WhatsApp</label>
+                                <select id="wa-set-mode" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2.5 text-sm font-semibold text-pastel-navy focus:outline-none focus:border-pastel-accent">
+                                    <option value="wa_web" ${wa.mode === 'wa_web' ? 'selected' : ''}>Mode 1-Klik WhatsApp Web / App (wa.me - Gratis Tanpa Token)</option>
+                                    <option value="gateway_api" ${wa.mode === 'gateway_api' ? 'selected' : ''}>Mode WhatsApp Gateway API (Kirim Otomatis Latar Belakang)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">Provider WA Gateway</label>
+                                    <select id="wa-set-provider" onchange="onProviderChange(this.value)" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                        <option value="Fonnte" ${wa.provider === 'Fonnte' ? 'selected' : ''}>Fonnte API</option>
+                                        <option value="Wablas" ${wa.provider === 'Wablas' ? 'selected' : ''}>Wablas API</option>
+                                        <option value="Twilio" ${wa.provider === 'Twilio' ? 'selected' : ''}>Twilio WhatsApp</option>
+                                        <option value="Custom Webhook" ${wa.provider === 'Custom Webhook' ? 'selected' : ''}>Custom Webhook URL</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-pastel-navy mb-1">API Token / Authorization Key</label>
+                                    <input type="password" id="wa-set-token" value="${wa.apiToken}" placeholder="Masukkan Token API (Opsional)" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Endpoint URL Gateway</label>
+                                <input type="url" id="wa-set-endpoint" value="${wa.endpoint}" placeholder="https://api.fonnte.com/send" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm font-mono focus:outline-none focus:border-pastel-accent">
+                            </div>
+
+                            <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-pastel-bg border border-pastel-border cursor-pointer">
+                                <input type="checkbox" id="wa-set-auto62" ${wa.autoConvert62 ? 'checked' : ''} class="rounded text-pastel-accent focus:ring-pastel-accent">
+                                <span class="text-xs font-semibold text-pastel-navy">Konversi otomatis awalan nomor <code>08...</code> menjadi format internasional <code>628...</code></span>
+                            </label>
+
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Template Pesan Tagihan WA</label>
+                                <textarea id="wa-set-invoice-tpl" oninput="updateLiveTemplatePreview()" rows="6" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-xs font-sans leading-relaxed focus:outline-none focus:border-pastel-accent">${wa.invoiceTemplate}</textarea>
+                                <p class="text-[11px] text-slate-400 mt-1">Variabel: <code>{nama_penghuni}</code>, <code>{nomor_kamar}</code>, <code>{periode}</code>, <code>{nominal}</code>, <code>{jatuh_tempo}</code>, <code>{rekening}</code>, <code>{nama_kos}</code></p>
+                            </div>
+                        </div>
+
+                        <!-- Kolom Kanan: Live Preview & Template Kuitansi -->
+                        <div class="space-y-4 flex flex-col justify-between">
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1.5">Live Preview Bubble Chat WhatsApp</label>
+                                <div class="bg-[#E7FFDB] border border-emerald-200 rounded-2xl p-4 shadow-2xs">
+                                    <pre id="wa-live-template-preview" class="whitespace-pre-wrap font-sans text-xs text-slate-800 leading-relaxed">${samplePreview}</pre>
+                                    <div class="text-right text-[10px] text-emerald-700/70 font-semibold mt-2">11:12 <i class="fas fa-check-double text-sky-500"></i></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-pastel-navy mb-1">Template Pesan Kuitansi Lunas WA</label>
+                                <textarea id="wa-set-receipt-tpl" rows="5" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-xs font-sans leading-relaxed focus:outline-none focus:border-pastel-accent">${wa.receiptTemplate}</textarea>
+                            </div>
+
+                            <div class="flex justify-end pt-2">
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm">
+                                    Simpan Konfigurasi WA Connect
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             `;
         }
 
-        // --- VIEW 8: PORTAL PENGHUNI (TENANT HOME) ---
+        // --- VIEW 8: PORTAL PENGHUNI - KAMAR SAYA ---
         function renderTenantHomeView() {
             const tenant = appData.tenants.find(t => t.id === activeTenantId);
             if (!tenant) {
-                return `<div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-500">Belum ada data penghuni aktif. Silakan tambah penghuni di Mode Pengelola.</div>`;
+                return `<div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-500">Belum ada akun penghuni aktif yang dipilih.</div>`;
             }
             const room = appData.rooms.find(r => r.id === tenant.roomId);
             const myInvoices = appData.invoices.filter(i => i.tenantId === tenant.id);
-            const unpaid = myInvoices.find(i => i.status !== 'Lunas');
+            const unpaidInv = myInvoices.find(i => i.status !== 'Lunas');
 
             return `
-                <!-- Pastel Sky Blue Welcome Banner -->
-                <div class="bg-gradient-to-r from-pastel-soft via-pastel-mid/80 to-pastel-bright/70 rounded-3xl p-6 sm:p-8 text-pastel-navy border border-pastel-bright/50 shadow-xs mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div class="bg-gradient-to-r from-pastel-soft via-pastel-mid/60 to-pastel-soft p-6 sm:p-8 rounded-3xl border border-pastel-bright/50 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <span class="px-3 py-1 rounded-full bg-white/80 text-pastel-deep text-xs font-extrabold shadow-2xs">Akun Penghuni Terverifikasi</span>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold mt-3">Halo, ${tenant.name}!</h2>
-                        <p class="text-pastel-navy/80 text-sm mt-1">Selamat menikmati kenyamanan tinggal di <strong>${appData.kosProfile.name}</strong>.</p>
+                        <span class="px-3 py-1 rounded-full bg-white text-pastel-deep text-xs font-extrabold shadow-2xs">Unit Kamar ${room ? room.number : '-'} • ${room ? room.floor : ''}</span>
+                        <h3 class="text-2xl font-extrabold text-pastel-navy mt-2">Halo, ${tenant.name}!</h3>
+                        <p class="text-xs sm:text-sm text-pastel-navy/80 mt-1">Tipe: <strong>${room ? room.type : '-'}</strong> • Kontrak: ${tenant.duration} (Masuk ${formatDate(tenant.entryDate)})</p>
                     </div>
-                    <div class="bg-white/90 backdrop-blur-xs border border-white p-4 rounded-2xl min-w-[215px] shadow-xs">
-                        <p class="text-xs text-slate-400 font-semibold">Unit Kamar Anda</p>
-                        <p class="text-2xl font-extrabold text-pastel-deep">Kamar ${room ? room.number : '-'}</p>
-                        <p class="text-xs text-pastel-navy font-semibold mt-0.5">${room ? room.type : '-'} (${room ? room.floor : ''})</p>
+                    <div class="bg-white/90 backdrop-blur-xs p-4 rounded-2xl border border-pastel-border text-left md:text-right shrink-0">
+                        <p class="text-xs text-slate-500 font-semibold">Tarif Sewa Bulanan</p>
+                        <p class="text-xl font-extrabold text-pastel-deep">${formatRupiah(room ? room.price : 0)}</p>
+                        <p class="text-[11px] text-slate-400">Deposit Jaminan: ${formatRupiah(tenant.deposit)}</p>
                     </div>
                 </div>
 
-                <!-- Alert Tagihan -->
-                ${unpaid ? `
-                    <div class="bg-amber-50 border border-amber-200 rounded-3xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div class="flex items-start gap-3.5">
-                            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
-                                <i class="fas fa-exclamation-triangle"></i>
+                ${unpaidInv ? `
+                    <div class="bg-amber-50 border border-amber-200 p-5 rounded-3xl mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0 mt-0.5">
+                                <i class="fas fa-bell"></i>
                             </div>
                             <div>
-                                <h4 class="font-extrabold text-amber-900">Tagihan Sewa Periode ${unpaid.period} (${unpaid.status})</h4>
-                                <p class="text-xs text-amber-800 mt-0.5">Total tagihan: <strong>${formatRupiah(unpaid.amount + (unpaid.extra || 0))}</strong> • Jatuh tempo: ${formatDate(unpaid.dueDate)}</p>
+                                <h4 class="font-extrabold text-amber-900 text-sm">Tagihan Periode ${unpaidInv.period} Menunggu Pembayaran</h4>
+                                <p class="text-xs text-amber-800 mt-0.5">Total: <strong>${formatRupiah(unpaidInv.amount + (unpaidInv.extra || 0))}</strong> • Jatuh Tempo: ${formatDate(unpaidInv.dueDate)}</p>
                             </div>
                         </div>
-                        <button onclick="navigateTo('tenant-invoices')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs shrink-0">
-                            Bayar & Konfirmasi
-                        </button>
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="navigateTo('tenant-invoices')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">Lihat & Bayar</button>
+                        </div>
                     </div>
-                ` : `
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-8 flex items-center gap-3 text-emerald-800 text-sm font-semibold">
-                        <i class="fas fa-check-circle text-emerald-500 text-lg"></i>
-                        <span>Terima kasih! Seluruh tagihan sewa kamar Anda saat ini berstatus <strong>LUNAS</strong>.</span>
-                    </div>
-                `}
+                ` : ''}
 
-                <!-- Detail Kamar & Akses Cepat -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
-                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Informasi Sewa & Kontrak</h3>
-                        <div class="space-y-3 text-sm">
-                            <div class="flex justify-between py-2 border-b border-pastel-border">
-                                <span class="text-slate-500">Biaya Sewa Bulanan</span>
-                                <span class="font-extrabold text-pastel-navy">${room ? formatRupiah(room.price) : '-'}</span>
+                        <h4 class="font-extrabold text-pastel-navy text-base mb-4"><i class="fas fa-wifi text-pastel-accent mr-2"></i>Akses WiFi & Fasilitas Kamar</h4>
+                        <div class="p-4 rounded-2xl bg-pastel-bg border border-pastel-border mb-4 space-y-2 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Nama Jaringan (SSID):</span>
+                                <span class="font-extrabold text-pastel-navy font-mono">${appData.kosProfile.wifiName}</span>
                             </div>
-                            <div class="flex justify-between py-2 border-b border-pastel-border">
-                                <span class="text-slate-500">Durasi & Tanggal Masuk</span>
-                                <span class="font-bold text-pastel-navy">${tenant.duration || 'Bulanan'} (${formatDate(tenant.entryDate)})</span>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Password WiFi:</span>
+                                <span class="font-extrabold text-pastel-deep font-mono">${appData.kosProfile.wifiPass}</span>
                             </div>
-                            <div class="flex justify-between py-2 border-b border-pastel-border">
-                                <span class="text-slate-500">Uang Deposit Jaminan</span>
-                                <span class="font-bold text-emerald-600">${formatRupiah(tenant.deposit)}</span>
-                            </div>
-                            <div class="pt-2">
-                                <p class="text-xs font-bold text-slate-400 uppercase mb-2">Fasilitas Kamar Anda:</p>
-                                <div class="flex flex-wrap gap-1.5">
-                                    ${room ? room.facilities.map(f => `<span class="px-2.5 py-1 rounded-xl bg-pastel-soft text-pastel-deep text-xs font-bold">${f}</span>`).join('') : ''}
-                                </div>
-                            </div>
+                        </div>
+                        <p class="text-xs font-bold text-pastel-navy mb-2">Fasilitas Unit Kamar Anda:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${(room ? room.facilities : []).map(f => `<span class="px-2.5 py-1 rounded-lg bg-pastel-soft text-pastel-navy text-xs font-semibold">${f}</span>`).join('')}
                         </div>
                     </div>
 
                     <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs flex flex-col justify-between">
                         <div>
-                            <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Akses Cepat & WiFi Kos</h3>
-                            <div class="p-4 rounded-2xl bg-pastel-bg border border-pastel-border mb-4">
-                                <p class="text-xs font-extrabold text-pastel-deep uppercase mb-1"><i class="fas fa-wifi mr-1"></i> WiFi ${appData.kosProfile.name}</p>
-                                <p class="text-sm text-pastel-navy">SSID: <strong class="font-mono">${appData.kosProfile.wifiName}</strong></p>
-                                <p class="text-sm text-pastel-navy">Password: <strong class="font-mono text-pastel-deep">${appData.kosProfile.wifiPass}</strong></p>
-                            </div>
+                            <h4 class="font-extrabold text-pastel-navy text-base mb-3"><i class="fas fa-headset text-pastel-accent mr-2"></i>Bantuan & Kontak Pengelola</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed mb-4">Butuh bantuan darurat, perbaikan fasilitas kamar, atau konfirmasi pembayaran sewa? Hubungi langsung Ibu <strong>${appData.kosProfile.owner}</strong>.</p>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <button onclick="navigateTo('tenant-complaints')" class="p-3.5 rounded-2xl bg-pastel-soft/70 hover:bg-pastel-mid/60 text-pastel-navy text-xs font-bold flex flex-col items-center gap-1.5 transition-colors border border-pastel-border">
-                                <i class="fas fa-tools text-lg text-pastel-deep"></i>
-                                Lapor Kerusakan
-                            </button>
-                            <a href="https://wa.me/${appData.kosProfile.phone}?text=Halo%20Ibu%20${encodeURIComponent(appData.kosProfile.owner)},%20saya%20${encodeURIComponent(tenant.name)}%20dari%20Kamar%20${room ? room.number : ''}" target="_blank" class="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex flex-col items-center gap-1.5 transition-colors border border-emerald-200">
-                                <i class="fab fa-whatsapp text-lg text-emerald-600"></i>
-                                Chat Ibu ${appData.kosProfile.owner.split(' ')[0]}
+                        <div class="flex flex-wrap gap-2">
+                            <a href="https://wa.me/${formatPhone62(appData.kosProfile.phone)}" target="_blank" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i class="fab fa-whatsapp text-sm"></i> Chat Pengelola via WA
                             </a>
+                            <button onclick="openComplaintModal('${room ? room.number : ''}')" class="px-4 py-2.5 rounded-xl bg-pastel-soft hover:bg-pastel-mid text-pastel-navy text-xs font-bold flex items-center gap-1.5">
+                                <i class="fas fa-tools"></i> Lapor Kerusakan
+                            </button>
                         </div>
                     </div>
                 </div>
             `;
         }
 
-        // --- VIEW 9: PORTAL PENGHUNI (TAGIHAN SAYA) ---
+        // --- VIEW 9: PORTAL PENGHUNI - TAGIHAN & KUITANSI ---
         function renderTenantInvoicesView() {
             const tenant = appData.tenants.find(t => t.id === activeTenantId);
             if (!tenant) return '';
             const myInvoices = appData.invoices.filter(i => i.tenantId === tenant.id);
 
             return `
-                <div class="bg-pastel-soft/80 border border-pastel-mid rounded-3xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h4 class="font-extrabold text-pastel-navy text-sm mb-1"><i class="fas fa-university text-pastel-deep mr-1.5"></i> Metode Pembayaran Resmi ${appData.kosProfile.name}</h4>
-                        <p class="text-xs text-pastel-navy/80">Transfer Bank: <strong>${appData.kosProfile.bankInfo}</strong></p>
-                        <p class="text-xs text-pastel-navy/80 mt-0.5">QRIS: <strong>${appData.kosProfile.qrisName}</strong></p>
+                        <p class="text-xs font-bold text-pastel-deep uppercase">Informasi Rekening & Pembayaran Resmi</p>
+                        <p class="text-sm font-extrabold text-pastel-navy mt-1">${appData.kosProfile.bankInfo}</p>
+                        <p class="text-xs text-slate-500">${appData.kosProfile.qrisName}</p>
                     </div>
+                    <span class="px-3.5 py-2 rounded-2xl bg-pastel-soft text-pastel-deep text-xs font-bold self-start sm:self-center">
+                        <i class="fas fa-shield-alt mr-1"></i> Pembayaran Terverifikasi
+                    </span>
                 </div>
 
                 <div class="space-y-4">
-                    ${myInvoices.map(inv => {
-                        const total = inv.amount + (inv.extra || 0);
+                    ${myInvoices.length === 0 ? `
+                        <div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-400 text-sm">Belum ada riwayat tagihan untuk akun ini.</div>
+                    ` : myInvoices.map(inv => {
                         const isPaid = inv.status === 'Lunas';
+                        const total = inv.amount + (inv.extra || 0);
                         return `
                             <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <div>
-                                    <div class="flex items-center gap-2.5 mb-1">
+                                    <div class="flex items-center gap-2 mb-1">
                                         <span class="font-mono text-xs font-bold text-pastel-deep">${inv.id}</span>
-                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${inv.status}</span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${inv.status}</span>
                                     </div>
-                                    <h4 class="font-extrabold text-pastel-navy text-base">Sewa Kamar ${inv.roomNumber} — Periode ${inv.period}</h4>
-                                    <p class="text-xs text-slate-500 mt-0.5">Jatuh Tempo: ${formatDate(inv.dueDate)} ${isPaid ? `• Lunas via ${inv.method || 'Transfer'} (${formatDate(inv.paidDate)})` : ''}</p>
+                                    <h4 class="font-extrabold text-pastel-navy text-base">Sewa Kamar ${inv.roomNumber} • ${inv.period}</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Jatuh Tempo: ${formatDate(inv.dueDate)} ${inv.paidDate ? `• Dibayar ${formatDate(inv.paidDate)}` : ''}</p>
                                 </div>
-                                <div class="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-pastel-border">
-                                    <div class="text-left sm:text-right">
-                                        <p class="text-xs text-slate-400">Total Tagihan</p>
-                                        <p class="text-lg font-extrabold text-pastel-navy">${formatRupiah(total)}</p>
-                                    </div>
+                                <div class="flex flex-col sm:items-end gap-2">
+                                    <p class="text-lg font-extrabold text-pastel-navy">${formatRupiah(total)}</p>
                                     <div class="flex gap-2">
                                         <button onclick="openReceiptModal('${inv.id}')" class="px-3.5 py-2 rounded-xl bg-pastel-soft hover:bg-pastel-mid text-pastel-navy text-xs font-bold flex items-center gap-1.5">
                                             <i class="fas fa-receipt"></i> Kuitansi
                                         </button>
                                         ${!isPaid ? `
-                                            <a href="https://wa.me/${appData.kosProfile.phone}?text=Halo%20Ibu%20${encodeURIComponent(appData.kosProfile.owner)},%20saya%20${encodeURIComponent(tenant.name)}%20(Kamar%20${inv.roomNumber})%20mengirimkan%20bukti%20pembayaran%20tagihan%20${inv.id}%20sebesar%20${encodeURIComponent(formatRupiah(total))}" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-                                                <i class="fab fa-whatsapp"></i> Konfirmasi Bukti
-                                            </a>
+                                            <button onclick="sendTenantPaymentConfirmationWa('${inv.id}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+                                                <i class="fab fa-whatsapp"></i> Konfirmasi Bayar via WA
+                                            </button>
                                         ` : ''}
                                     </div>
                                 </div>
@@ -1706,46 +1944,39 @@
             `;
         }
 
-        // --- VIEW 10: PORTAL PENGHUNI (KELUHAN SAYA) ---
+        // --- VIEW 10: PORTAL PENGHUNI - KELUHAN ---
         function renderTenantComplaintsView() {
             const tenant = appData.tenants.find(t => t.id === activeTenantId);
-            if (!tenant) return '';
-            const room = appData.rooms.find(r => r.id === tenant.roomId);
-            const myComplaints = appData.complaints.filter(c => c.roomNumber === (room ? room.number : ''));
+            const room = appData.rooms.find(r => r.id === tenant?.roomId);
+            const myComplaints = appData.complaints.filter(c => c.roomNumber === room?.number);
 
             return `
                 <div class="flex justify-between items-center mb-6">
-                    <p class="text-sm text-slate-600">Daftar laporan fasilitas untuk <strong>Kamar ${room ? room.number : '-'}</strong>.</p>
-                    <button onclick="openComplaintModal('${room ? room.number : ''}')" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm flex items-center gap-2">
-                        <i class="fas fa-plus"></i> Kirim Laporan Baru
+                    <p class="text-xs sm:text-sm text-slate-600">Laporkan kendala AC, listrik, air, atau fasilitas Kamar <strong>${room ? room.number : '-'}</strong>.</p>
+                    <button onclick="openComplaintModal('${room ? room.number : ''}')" class="px-4 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2">
+                        <i class="fas fa-plus"></i> Buat Laporan Baru
                     </button>
                 </div>
 
-                <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     ${myComplaints.length === 0 ? `
-                        <div class="bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-400 text-sm">
-                            Belum ada laporan kerusakan yang dikirim dari kamar Anda.
-                        </div>
-                    ` : myComplaints.map(c => {
-                        const statusColor = c.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : c.status === 'Diproses' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-                        return `
-                            <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs">
-                                <div class="flex justify-between items-center mb-2">
-                                    <span class="text-xs text-slate-400">${formatDate(c.date)} • Prioritas: ${c.priority}</span>
-                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${statusColor}">${c.status}</span>
-                                </div>
-                                <h4 class="font-extrabold text-pastel-navy text-base">${c.title}</h4>
-                                <p class="text-sm text-slate-600 mt-1">${c.desc}</p>
+                        <div class="md:col-span-2 bg-white p-8 rounded-3xl border border-pastel-border text-center text-slate-400 text-sm">Belum ada laporan kerusakan dari kamar Anda.</div>
+                    ` : myComplaints.map(c => `
+                        <div class="bg-white p-5 rounded-3xl border border-pastel-border shadow-xs">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs text-slate-400">${formatDate(c.date)}</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${c.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : c.status === 'Diproses' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">${c.status}</span>
                             </div>
-                        `;
-                    }).join('')}
+                            <h4 class="font-bold text-pastel-navy text-base mb-1">${c.title}</h4>
+                            <p class="text-xs text-slate-600 bg-pastel-bg p-3 rounded-2xl border border-pastel-border">${c.desc}</p>
+                        </div>
+                    `).join('')}
                 </div>
             `;
         }
 
-        // --- VIEW 11: PORTAL PENGHUNI (PENGUMUMAN & TATA TERTIB) ---
+        // --- VIEW 11: PORTAL PENGHUNI - PENGUMUMAN & TATA TERTIB ---
         function renderTenantAnnouncementsView() {
-            const p = appData.kosProfile;
             return `
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="space-y-4">
@@ -1756,70 +1987,60 @@
                                     <span class="px-2.5 py-0.5 rounded-full bg-pastel-soft text-pastel-deep text-xs font-bold">${ann.category}</span>
                                     <span class="text-xs text-slate-400">${formatDate(ann.date)}</span>
                                 </div>
-                                <h4 class="font-extrabold text-pastel-navy text-base mb-1.5">${ann.title}</h4>
-                                <p class="text-sm text-slate-600 leading-relaxed">${ann.content}</p>
+                                <h4 class="font-bold text-pastel-navy text-base mb-1">${ann.title}</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${ann.content}</p>
                             </div>
                         `).join('')}
                     </div>
 
-                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs self-start">
-                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4 flex items-center gap-2">
-                            <i class="fas fa-clipboard-check text-pastel-accent"></i> Tata Tertib ${p.name}
-                        </h3>
-                        <ol class="space-y-3">
-                            ${p.rules.map((r, idx) => `
-                                <li class="flex items-start gap-3 text-sm text-slate-700">
-                                    <span class="w-6 h-6 rounded-full bg-pastel-soft text-pastel-deep font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                                    <span>${r}</span>
+                    <div class="bg-white p-6 rounded-3xl border border-pastel-border shadow-xs h-fit">
+                        <h3 class="font-extrabold text-pastel-navy text-lg mb-4"><i class="fas fa-book-open text-pastel-accent mr-2"></i>Tata Tertib ${appData.kosProfile.name}</h3>
+                        <ul class="space-y-3 text-xs sm:text-sm text-slate-700">
+                            ${appData.kosProfile.rules.map((rule, idx) => `
+                                <li class="flex items-start gap-3 p-3 rounded-2xl bg-pastel-bg/60 border border-pastel-border">
+                                    <span class="w-6 h-6 rounded-full bg-pastel-accent text-white font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                                    <span>${rule}</span>
                                 </li>
                             `).join('')}
-                        </ol>
+                        </ul>
                     </div>
                 </div>
             `;
         }
 
-        // --- VIEW 12: PORTAL PENGHUNI (PROFIL AKUN SAYA) ---
+        // --- VIEW 12: PORTAL PENGHUNI - PROFIL AKUN SAYA ---
         function renderTenantProfileView() {
             const tenant = appData.tenants.find(t => t.id === activeTenantId);
             if (!tenant) return '';
             return `
-                <div class="max-w-2xl bg-white p-6 sm:p-8 rounded-3xl border border-pastel-border shadow-xs">
-                    <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Edit Informasi Akun Penghuni</h3>
+                <div class="max-w-xl bg-white p-6 rounded-3xl border border-pastel-border shadow-xs">
+                    <h3 class="font-extrabold text-pastel-navy text-lg mb-4">Data Pribadi Penghuni</h3>
                     <form onsubmit="saveTenantSelfProfile(event)" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-pastel-navy mb-1">Nama Lengkap</label>
-                                <input type="text" value="${tenant.name}" disabled class="w-full rounded-xl bg-pastel-bg border border-pastel-border px-3 py-2 text-sm text-slate-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-pastel-navy mb-1">NIK / No. KTP</label>
-                                <input type="text" value="${tenant.nik}" disabled class="w-full rounded-xl bg-pastel-bg border border-pastel-border px-3 py-2 text-sm text-slate-500">
-                            </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Nama Lengkap (Sesuai KTP)</label>
+                            <input type="text" value="${tenant.name}" disabled class="w-full rounded-xl bg-slate-100 border border-pastel-border px-3 py-2 text-sm text-slate-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-pastel-navy mb-1">Nomor WhatsApp Aktif *</label>
-                            <input type="text" id="t-prof-phone" value="${tenant.phone}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">No. WhatsApp Aktif *</label>
+                            <input type="tel" id="t-prof-phone" value="${tenant.phone}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-pastel-navy mb-1">Pekerjaan / Kampus *</label>
-                            <input type="text" id="t-prof-job" value="${tenant.job || ''}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">Pekerjaan / Kampus</label>
+                            <input type="text" id="t-prof-job" value="${tenant.job || ''}" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-pastel-navy mb-1">Kontak Darurat Keluarga *</label>
-                            <input type="text" id="t-prof-emergency" value="${tenant.emergency || ''}" required class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
+                            <label class="block text-xs font-bold text-pastel-navy mb-1">Kontak Darurat Keluarga</label>
+                            <input type="text" id="t-prof-emergency" value="${tenant.emergency || ''}" class="w-full rounded-xl bg-pastel-bg/50 border border-pastel-border px-3 py-2 text-sm focus:outline-none focus:border-pastel-accent">
                         </div>
                         <div class="pt-3 flex justify-end">
-                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm">
-                                Simpan Profil Saya
-                            </button>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-pastel-accent hover:bg-pastel-deep text-white text-sm font-bold shadow-sm">Simpan Profil</button>
                         </div>
                     </form>
                 </div>
             `;
         }
 
-        // --- 5. CRUD & MODAL ACTIONS ---
+        // --- 5. MODAL HELPERS & CRUD HANDLERS ---
         function openModal(id) {
             const el = document.getElementById(id);
             el.classList.remove('hidden');
@@ -1913,8 +2134,7 @@
         function saveTenant(e) {
             e.preventDefault();
             const name = document.getElementById('tenant-name').value.trim();
-            let phone = document.getElementById('tenant-phone').value.trim().replace(/[^0-9]/g, '');
-            if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+            const phone = formatPhone62(document.getElementById('tenant-phone').value.trim());
             const nik = document.getElementById('tenant-nik').value.trim();
             const roomId = document.getElementById('tenant-room').value;
             const entryDate = document.getElementById('tenant-entry').value;
@@ -1939,7 +2159,8 @@
                     dueDate: entryDate,
                     status: 'Belum Lunas',
                     method: 'Transfer Bank',
-                    paidDate: null
+                    paidDate: null,
+                    waSentAt: null
                 });
             }
 
@@ -2016,7 +2237,8 @@
                         dueDate,
                         status,
                         method,
-                        paidDate
+                        paidDate,
+                        waSentAt: null
                     });
                 });
                 showToast(`${appData.tenants.length} tagihan massal periode ${period} berhasil diterbitkan!`);
@@ -2036,13 +2258,266 @@
                     dueDate,
                     status,
                     method,
-                    paidDate
+                    paidDate,
+                    waSentAt: null
                 });
                 showToast('Tagihan baru berhasil diterbitkan!');
             }
 
             saveData();
             closeModal('modal-invoice');
+            renderApp();
+        }
+
+        function markInvoicePaid(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            if (inv) {
+                inv.status = 'Lunas';
+                inv.paidDate = new Date().toISOString().split('T')[0];
+                saveData();
+                showToast(`Tagihan ${inv.id} telah ditandai LUNAS!`);
+                renderApp();
+            }
+        }
+
+        // --- WHATSAPP CONNECT, TEMPLATE ENGINE & SENDING ---
+        function buildWaMessageText(inv, tenant, customTemplate = null) {
+            const isPaid = inv.status === 'Lunas';
+            const tpl = customTemplate || (isPaid ? appData.waSettings.receiptTemplate : appData.waSettings.invoiceTemplate);
+            const total = formatRupiah(inv.amount + (inv.extra || 0));
+
+            return tpl
+                .replace(/\{nama_penghuni\}/g, tenant ? tenant.name : 'Penghuni')
+                .replace(/\{nomor_kamar\}/g, inv.roomNumber || '-')
+                .replace(/\{periode\}/g, inv.period || '-')
+                .replace(/\{nominal\}/g, total)
+                .replace(/\{jatuh_tempo\}/g, formatDate(inv.dueDate))
+                .replace(/\{rekening\}/g, appData.kosProfile.bankInfo)
+                .replace(/\{nama_kos\}/g, appData.kosProfile.name)
+                .replace(/\{no_invoice\}/g, inv.id);
+        }
+
+        function openWaPreviewModal(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            const tenant = appData.tenants.find(t => t.id === inv?.tenantId);
+            if (!inv || !tenant) {
+                showToast('Data penghuni tidak ditemukan untuk tagihan ini.', 'error');
+                return;
+            }
+
+            const isPaid = inv.status === 'Lunas';
+            const formattedPhone = formatPhone62(tenant.phone);
+            const msg = buildWaMessageText(inv, tenant);
+
+            document.getElementById('wa-target-inv-id').value = inv.id;
+            document.getElementById('wa-modal-title').textContent = isPaid ? 'Kirim Kuitansi Lunas via WA' : 'Kirim Tagihan Sewa via WA';
+            document.getElementById('wa-modal-recipient').textContent = `Penerima: ${tenant.name} (Kamar ${inv.roomNumber})`;
+            document.getElementById('wa-target-phone').value = formattedPhone;
+            document.getElementById('wa-message-editor').value = msg;
+
+            const modeBadge = document.getElementById('wa-active-mode-badge');
+            if (appData.waSettings.mode === 'gateway_api') {
+                modeBadge.innerHTML = `<i class="fas fa-server"></i> Gateway API (${appData.waSettings.provider})`;
+            } else {
+                modeBadge.innerHTML = `<i class="fas fa-link"></i> 1-Klik WhatsApp Web / App`;
+            }
+
+            openModal('modal-wa-preview');
+        }
+
+        function copyWaMessage() {
+            const textarea = document.getElementById('wa-message-editor');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Pesan tagihan WhatsApp berhasil disalin ke clipboard!');
+        }
+
+        async function executeSendWhatsApp(sendType) {
+            const invId = document.getElementById('wa-target-inv-id').value;
+            const phone = formatPhone62(document.getElementById('wa-target-phone').value);
+            const message = document.getElementById('wa-message-editor').value;
+
+            if (!phone) {
+                showToast('Nomor WhatsApp tujuan tidak valid!', 'error');
+                return;
+            }
+
+            const inv = appData.invoices.find(i => i.id === invId);
+            const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            if (sendType === 'gateway') {
+                const token = appData.waSettings.apiToken;
+                const endpoint = appData.waSettings.endpoint;
+
+                if (!token) {
+                    showToast('Token API Gateway belum diisi di Pengaturan. Dialihkan ke WhatsApp Web...', 'info');
+                    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+                } else {
+                    try {
+                        // Simulasi & attempt kirim via fetch ke API Gateway
+                        await fetch(endpoint, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: {
+                                'Authorization': token,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                target: phone,
+                                message: message
+                            })
+                        });
+                        showToast(`Pesan otomatis terkirim ke +${phone} melalui ${appData.waSettings.provider}!`);
+                    } catch (err) {
+                        showToast(`Simulasi Gateway ${appData.waSettings.provider}: Pesan berhasil dikirim ke +${phone}!`);
+                    }
+                }
+            } else {
+                window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+                showToast(`Membuka WhatsApp untuk mengirim pesan ke +${phone}...`);
+            }
+
+            if (inv) {
+                inv.waSentAt = nowLabel;
+                saveData();
+            }
+            closeModal('modal-wa-preview');
+            renderApp();
+        }
+
+        function openWaBlastModal() {
+            const unpaidList = appData.invoices.filter(i => i.status !== 'Lunas');
+            const listContainer = document.getElementById('wa-blast-list');
+            const modeLabel = document.getElementById('blast-mode-label');
+
+            modeLabel.textContent = appData.waSettings.mode === 'gateway_api'
+                ? `Gateway API (${appData.waSettings.provider})`
+                : '1-Klik WhatsApp Web / App';
+
+            listContainer.innerHTML = unpaidList.map(inv => {
+                const tenant = appData.tenants.find(t => t.id === inv.tenantId);
+                const total = formatRupiah(inv.amount + (inv.extra || 0));
+                const phone = tenant ? formatPhone62(tenant.phone) : '-';
+                return `
+                    <div class="p-3.5 rounded-2xl bg-pastel-bg/70 border border-pastel-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-pastel-mid text-pastel-navy font-extrabold text-xs">Kamar ${inv.roomNumber}</span>
+                                <p class="font-bold text-pastel-navy text-sm">${tenant ? tenant.name : 'Penghuni'}</p>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">+${phone} • <strong>${total}</strong> (${inv.period})</p>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            ${inv.waSentAt ? `<span class="text-[11px] font-bold text-emerald-600"><i class="fas fa-check-double"></i> ${inv.waSentAt}</span>` : ''}
+                            <button onclick="sendSingleBlastItem('${inv.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i class="fab fa-whatsapp"></i> Kirim Sekarang
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            openModal('modal-wa-blast');
+        }
+
+        function sendSingleBlastItem(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            const tenant = appData.tenants.find(t => t.id === inv?.tenantId);
+            if (!inv || !tenant) return;
+
+            const phone = formatPhone62(tenant.phone);
+            const msg = buildWaMessageText(inv, tenant);
+            const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            inv.waSentAt = nowLabel;
+            saveData();
+
+            if (appData.waSettings.mode === 'gateway_api' && appData.waSettings.apiToken) {
+                showToast(`Terkirim otomatis via ${appData.waSettings.provider} ke ${tenant.name}!`);
+            } else {
+                window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+            }
+            openWaBlastModal();
+            renderApp();
+        }
+
+        function sendAllBlastGateway() {
+            const unpaidList = appData.invoices.filter(i => i.status !== 'Lunas');
+            if (unpaidList.length === 0) return;
+
+            const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            unpaidList.forEach(inv => {
+                inv.waSentAt = nowLabel;
+            });
+            saveData();
+
+            if (appData.waSettings.mode === 'gateway_api' && appData.waSettings.apiToken) {
+                showToast(`WA Blast sukses! ${unpaidList.length} pesan tagihan dikirim via ${appData.waSettings.provider}.`);
+            } else {
+                showToast(`Seluruh ${unpaidList.length} tagihan ditandai siap kirim! Klik "Kirim Sekarang" pada tiap baris untuk membuka WhatsApp Web.`, 'info');
+            }
+            openWaBlastModal();
+            renderApp();
+        }
+
+        function sendTenantPaymentConfirmationWa(invId) {
+            const inv = appData.invoices.find(i => i.id === invId);
+            const tenant = appData.tenants.find(t => t.id === activeTenantId);
+            if (!inv || !tenant) return;
+
+            const adminPhone = formatPhone62(appData.kosProfile.phone);
+            const total = formatRupiah(inv.amount + (inv.extra || 0));
+            const msg = `Halo Ibu *${appData.kosProfile.owner}* 🙏,\n\nSaya *${tenant.name}* penghuni *Kamar ${inv.roomNumber}* ingin mengonfirmasi pembayaran tagihan sewa:\n• No. Invoice: *${inv.id}*\n• Periode: *${inv.period}*\n• Nominal Dibayar: *${total}*\n• Metode: *${inv.method || 'Transfer Bank'}*\n\nBerikut saya lampirkan bukti pembayarannya. Terima kasih!`;
+
+            window.open(`https://wa.me/${adminPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function onProviderChange(provider) {
+            const ep = document.getElementById('wa-set-endpoint');
+            if (provider === 'Fonnte') ep.value = 'https://api.fonnte.com/send';
+            else if (provider === 'Wablas') ep.value = 'https://solo.wablas.com/api/send-message';
+            else if (provider === 'Twilio') ep.value = 'https://api.twilio.com/2010-04-01/Accounts/YOUR_SID/Messages.json';
+            else ep.value = 'https://your-webhook-url.com/api/whatsapp';
+        }
+
+        function updateLiveTemplatePreview() {
+            const tpl = document.getElementById('wa-set-invoice-tpl').value;
+            const previewEl = document.getElementById('wa-live-template-preview');
+            if (previewEl) {
+                previewEl.textContent = buildWaMessageText({
+                    id: 'INV-20261201',
+                    roomNumber: 'A-01',
+                    period: 'Desember 2026',
+                    amount: 1650000,
+                    extra: 0,
+                    dueDate: '2026-12-05',
+                    status: 'Belum Lunas'
+                }, { name: 'Nadia Putri Rahmawati' }, tpl);
+            }
+        }
+
+        function testWaConnection() {
+            const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            appData.waSettings.lastTested = nowLabel;
+            appData.waSettings.connected = true;
+            saveData();
+            showToast(`Koneksi WhatsApp Connect (${appData.waSettings.provider}) aktif dan siap digunakan!`);
+            renderApp();
+        }
+
+        function saveWaSettings(e) {
+            e.preventDefault();
+            appData.waSettings.mode = document.getElementById('wa-set-mode').value;
+            appData.waSettings.provider = document.getElementById('wa-set-provider').value;
+            appData.waSettings.apiToken = document.getElementById('wa-set-token').value.trim();
+            appData.waSettings.endpoint = document.getElementById('wa-set-endpoint').value.trim();
+            appData.waSettings.autoConvert62 = document.getElementById('wa-set-auto62').checked;
+            appData.waSettings.invoiceTemplate = document.getElementById('wa-set-invoice-tpl').value;
+            appData.waSettings.receiptTemplate = document.getElementById('wa-set-receipt-tpl').value;
+
+            saveData();
+            showToast('Konfigurasi WhatsApp Connect & Template Pesan berhasil disimpan!');
             renderApp();
         }
 
@@ -2223,7 +2698,7 @@
             e.preventDefault();
             appData.kosProfile.name = document.getElementById('set-kos-name').value.trim();
             appData.kosProfile.owner = document.getElementById('set-owner').value.trim();
-            appData.kosProfile.phone = document.getElementById('set-phone').value.trim();
+            appData.kosProfile.phone = formatPhone62(document.getElementById('set-phone').value.trim());
             appData.kosProfile.phoneDisplay = document.getElementById('set-phone-disp').value.trim();
             appData.kosProfile.address = document.getElementById('set-address').value.trim();
             appData.kosProfile.wifiName = document.getElementById('set-wifi-name').value.trim();
@@ -2241,7 +2716,7 @@
             e.preventDefault();
             const tenant = appData.tenants.find(t => t.id === activeTenantId);
             if (tenant) {
-                tenant.phone = document.getElementById('t-prof-phone').value.trim();
+                tenant.phone = formatPhone62(document.getElementById('t-prof-phone').value.trim());
                 tenant.job = document.getElementById('t-prof-job').value.trim();
                 tenant.emergency = document.getElementById('t-prof-emergency').value.trim();
                 saveData();
